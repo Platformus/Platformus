@@ -1,0 +1,70 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* Filters the objects by the related ones (e.g. the products of the categories): the objects related to any of the *@
+@* selected ones are shown (see RelatedObjectsSelector). A single object is set by "equals", several ones by "in".  *@
+@implements IFilterField
+@using System.Globalization
+
+<div class="mb-3">
+  <label class="form-label" for="@id">@Label</label>
+  <RelatedObjectsSelector @ref="selector" Id="@id" Member="Member" ObjectIds="ObjectIds" OnTitlesLoaded="() => Parent?.Refresh()" />
+</div>
+
+@code {
+  private readonly string id = $"relationFilter{Guid.NewGuid():N}";
+  private RelatedObjectsSelector? selector;
+
+  /// <summary>Filter the field belongs to.</summary>
+  [CascadingParameter(Name = "Parent")] public Filter Parent { get; set; } = default!;
+
+  /// <summary>Relation member.</summary>
+  [Parameter, EditorRequired] public Member Member { get; set; } = default!;
+
+  public string Label => this.Member.Name ?? string.Empty;
+
+  // The active filters show the titles of the related objects.
+  public string? DisplayValue => this.ObjectIds.Count == 0 ? null : string.Join(", ", this.ObjectIds.Select(i => this.selector?.GetTitle(i) ?? $"#{i}"));
+
+  private List<int> ObjectIds { get; set; } = [];
+  private string QueryParameterName => $"{this.Member.Code!.ToLowerInvariant()}.in";
+  private string EqualsQueryParameterName => $"{this.Member.Code!.ToLowerInvariant()}.equals";
+
+  // The same filter always has the same URL (e.g. the link from a category and the category selected here).
+  public IReadOnlyDictionary<string, string?> GetValues()
+  {
+    return new Dictionary<string, string?>
+    {
+      { this.EqualsQueryParameterName, this.ObjectIds.Count == 1 ? this.ObjectIds[0].ToString(CultureInfo.InvariantCulture) : null },
+      { this.QueryParameterName, this.ObjectIds.Count > 1 ? string.Join(",", this.ObjectIds) : null }
+    };
+  }
+
+  public void ReadValues()
+  {
+    this.ObjectIds = this.ParseObjectIds();
+    this.StateHasChanged();
+  }
+
+  public void Reset()
+  {
+    this.ObjectIds = [];
+    this.StateHasChanged();
+  }
+
+  protected override void OnInitialized()
+  {
+    this.Parent?.AddFilterField(this);
+    this.ObjectIds = this.ParseObjectIds();
+  }
+
+  private List<int> ParseObjectIds()
+  {
+    string? value = this.Parent?.GetQueryValue(this.EqualsQueryParameterName);
+
+    if (string.IsNullOrEmpty(value))
+      value = this.Parent?.GetQueryValue(this.QueryParameterName);
+
+    return string.IsNullOrEmpty(value) ? [] : value.Split(',').Select(v => int.TryParse(v, CultureInfo.InvariantCulture, out int objectId) ? objectId : 0).Where(i => i != 0).Distinct().ToList();
+  }
+}

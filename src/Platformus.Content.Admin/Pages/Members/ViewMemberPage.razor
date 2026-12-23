@@ -1,0 +1,168 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.DataModelView)]
+@page "/classes/{classId:int}/members/{id:int}"
+@inject IApiClient1K<int, Member, Filters.MemberFilter> MemberApiClient
+@inject FileApiClient FileApiClient
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<PageTitle>@Member?.Name</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@Member?.Name">
+  <ContextActions>
+    <AuthorizeView Policy="@Shared.Permissions.DataModelManage" Context="authorization">
+      <EditActionButton Url="@($"/classes/{ClassId}/members/{Id}/edit")" />
+      <DeleteActionButton OnClick="@(() => DeleteAsync(MemberApiClient, Id, $"/classes/{ClassId}"))" />
+    </AuthorizeView>
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  @if (this.Member != null)
+  {
+    string? memberTypeId = Member.MemberTypeId;
+    IEnumerable<Shared.MemberTypeParameter> parameters = Shared.MemberTypeParameters.Get(memberTypeId);
+
+    <dl>
+      <dt>
+        @CoreLocalizer["Name"]
+      </dt>
+      <dd>
+        @Member.Name
+      </dd>
+      <dt>
+        @CoreLocalizer["Code"]
+      </dt>
+      <dd>
+        @Member.Code
+      </dd>
+    </dl>
+    <Heading Level="2" Text="@CoreLocalizer["Value"]" />
+    <dl>
+      <dt>
+        @CoreLocalizer["Type"]
+      </dt>
+      <dd>
+        @ContentLocalizer[Shared.MemberTypes.Get(memberTypeId)?.Name ?? memberTypeId!]
+      </dd>
+      @foreach (Shared.MemberTypeParameter parameter in parameters)
+      {
+        @* The maximum number of the values is set only for a multiple member. *@
+        if (parameter.Code == Shared.MemberTypeParameters.MaxCount && !Shared.JsonParameters.GetBoolean(Member.Parameters, Shared.MemberTypeParameters.IsMultiple))
+        {
+          continue;
+        }
+
+        <dt>
+          @ContentLocalizer[parameter.Name]
+        </dt>
+        <dd>
+          @GetParameterValue(parameter)
+        </dd>
+      }
+      @if (Shared.MemberTypes.CanBeLocalizable(memberTypeId))
+      {
+        <dt>
+          @ContentLocalizer["Members.Localize"]
+        </dt>
+        <dd>
+          @CoreLocalizer.YesNo(Member.IsLocalizable)
+        </dd>
+      }
+      @if (Shared.MemberTypes.CanBeTitle(memberTypeId))
+      {
+        <dt>
+          @ContentLocalizer["Members.UseAsTitle"]
+        </dt>
+        <dd>
+          @CoreLocalizer.YesNo(Member.IsTitle)
+        </dd>
+      }
+      <dt>
+        @ContentLocalizer["Members.ShowInTable"]
+      </dt>
+      <dd>
+        @CoreLocalizer.YesNo(Member.IsShownInList)
+      </dd>
+      @if (Shared.MemberTypes.IsFilterable(memberTypeId))
+      {
+        <dt>
+          @ContentLocalizer["Members.UseAsFilter"]
+        </dt>
+        <dd>
+          @CoreLocalizer.YesNo(Member.IsFilterable)
+        </dd>
+      }
+    </dl>
+  }
+</LoadingContent>
+
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  /// <summary>ID of the class the member belongs to.</summary>
+  [Parameter] public int ClassId { get; set; }
+
+  /// <summary>ID of the member.</summary>
+  [Parameter] public int Id { get; set; }
+
+  private Member? Member { get; set; }
+
+  // The folders of the folder parameters by their codes (null if a folder isn't loaded, e.g. it's deleted).
+  private Dictionary<string, Core.Api.Dto.File?> Folders { get; set; } = [];
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/classes", Text = this.ContentLocalizer["Classes"] }];
+    this.Member = await this.MemberApiClient.GetByIdAsync(
+      this.Id,
+      [
+        new Inclusion<Member>(m => m.Class),
+      ],
+      cancellationToken: cancellationToken
+    );
+
+    // The member must belong to the class in the address.
+    if (this.Member?.Class == null || this.Member.Class.Id != this.ClassId)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/classes/{ClassId}", Text = this.Member.Class.Name });
+    this.Folders = [];
+
+    foreach (Shared.MemberTypeParameter parameter in Shared.MemberTypeParameters.Get(this.Member.MemberTypeId).Where(p => p.Editor == Shared.MemberTypeParameterEditors.FolderSelect))
+    {
+      string? folderId = Shared.JsonParameters.GetString(this.Member.Parameters, parameter.Code);
+
+      if (folderId != null)
+        this.Folders[parameter.Code] = await this.FileApiClient.GetByIdAsync(folderId, cancellationToken: cancellationToken);
+    }
+  }
+
+  // The path of the folder, or only its ID if the folder isn't loaded (e.g. it's deleted, or there is no permission).
+  private string GetFolderValue(Shared.MemberTypeParameter parameter)
+  {
+    if (!this.Folders.TryGetValue(parameter.Code, out Core.Api.Dto.File? folder))
+      return this.CoreLocalizer["Files.TopLevel"];
+
+    return folder?.Name ?? $"#{Shared.JsonParameters.GetString(this.Member!.Parameters, parameter.Code)}";
+  }
+
+  private string? GetParameterValue(Shared.MemberTypeParameter parameter)
+  {
+    return parameter.Editor switch {
+      Shared.MemberTypeParameterEditors.Checkbox => this.CoreLocalizer.YesNo(Shared.JsonParameters.GetBoolean(this.Member!.Parameters, parameter.Code)),
+      Shared.MemberTypeParameterEditors.SingleOrMultiple => this.ContentLocalizer[Shared.JsonParameters.GetBoolean(this.Member!.Parameters, parameter.Code) ? "MemberTypeParameters.IsMultiple.Multiple" : "MemberTypeParameters.IsMultiple.Single"],
+      Shared.MemberTypeParameterEditors.TextArea when parameter.Code == Shared.MemberTypeParameters.Options => string.Join(", ", Shared.MemberTypeParameters.ParseOptions(Shared.JsonParameters.GetString(this.Member!.Parameters, parameter.Code))),
+      Shared.MemberTypeParameterEditors.IntegerBox => Shared.JsonParameters.GetInteger(this.Member!.Parameters, parameter.Code)?.ToString(),
+      Shared.MemberTypeParameterEditors.DecimalBox => Shared.JsonParameters.GetDecimal(this.Member!.Parameters, parameter.Code)?.ToString(),
+      Shared.MemberTypeParameterEditors.FolderSelect => this.GetFolderValue(parameter),
+      _ => Shared.JsonParameters.GetString(this.Member!.Parameters, parameter.Code)
+    };
+  }
+}

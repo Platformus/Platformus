@@ -1,0 +1,63 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@page "/profile/email/confirm"
+@using Platformus.Core.Admin.Services
+@inject AccountApiClient AccountApiClient
+@inject IAuthService AuthService
+@inject ToastService ToastService
+@inject NavigationManager NavigationManager
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+<PageTitle>@CoreLocalizer["Profile.ConfirmNewEmail.Title"]</PageTitle>
+
+@* The page isn't protected, as the link may be opened on another device where the user isn't logged in. *@
+<PageForm Model="Model" OnValidSubmit="OnValidSubmit">
+  <Heading Text="@CoreLocalizer["Profile.ConfirmNewEmail.Title"]" />
+  @if (string.IsNullOrEmpty(Token))
+  {
+    <Alert Type="AlertType.Warning">@CoreLocalizer["Profile.ConfirmNewEmail.InvalidLink"]</Alert>
+  }
+  else
+  {
+    @* The change is confirmed by the button, not by opening the link, as the email clients may open the links to *@
+    @* check them.                                                                                                *@
+    <Hint>@CoreLocalizer["Profile.ConfirmNewEmail.Hint"]</Hint>
+    <Buttons>
+      <Button Text="@CoreLocalizer["Profile.ConfirmEmail"]" Color="ButtonColor.Primary" IsSubmit="true" IsDisabled="IsSending" />
+    </Buttons>
+  }
+</PageForm>
+
+@code {
+  /// <summary>Token from the link in the email.</summary>
+  [Parameter, SupplyParameterFromQuery] public string? Token { get; set; }
+
+  private EmailChange Model { get; set; } = new();
+  private bool IsSending { get; set; }
+
+  protected override void OnParametersSet()
+  {
+    this.Model.Token = this.Token;
+  }
+
+  private async Task OnValidSubmit()
+  {
+    this.IsSending = true;
+
+    try
+    {
+      if (!await this.AccountApiClient.PostEmailChangeAsync(this.Model)) return;
+    }
+
+    finally
+    {
+      this.IsSending = false;
+    }
+
+    this.ToastService.Notify(new ToastMessage { Type = ToastType.Success, Title = this.CoreLocalizer["Profile.ConfirmNewEmail.Title"], Message = this.CoreLocalizer["Profile.EmailChanged"] });
+
+    // The link may be opened where the user isn't logged in, then the user logs in with the new email.
+    this.NavigationManager.NavigateToAdmin(await this.AuthService.IsAuthenticatedAsync() ? "/profile" : "/login");
+  }
+}

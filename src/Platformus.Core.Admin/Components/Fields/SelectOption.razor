@@ -1,0 +1,45 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* An option of a Select: its value and text. The select renders it. *@
+@namespace Platformus.Core.Admin.Components
+@implements IDisposable
+
+@code {
+  private object? renderedValue;
+  private string? renderedText;
+
+  /// <summary>Options of the select the option belongs to.</summary>
+  [CascadingParameter] public SelectOptions Options { get; set; } = default!;
+
+  /// <summary>Value the option sets, of the type of the select's value (or its non-nullable one, e.g. an ID).</summary>
+  [Parameter, EditorRequired] public object? Value { get; set; }
+
+  /// <summary>Text of the option.</summary>
+  [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+
+  public void Dispose()
+  {
+    this.Options.Remove(this);
+  }
+
+  protected override void OnInitialized()
+  {
+    this.Options.Add(this);
+  }
+
+  // The select is rendered again only if the option has changed (e.g. its text is loaded), as it renders the options
+  // itself (refreshing it each time would render them again endlessly).
+  protected override void OnParametersSet()
+  {
+    if (Equals(this.Value, this.renderedValue) && this.Text == this.renderedText) return;
+
+    bool isNew = this.renderedText == null;
+
+    this.renderedValue = this.Value;
+    this.renderedText = this.Text;
+
+    if (!isNew)
+      this.Options.Refresh();
+  }
+}

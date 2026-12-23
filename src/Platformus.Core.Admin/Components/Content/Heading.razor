@@ -1,0 +1,45 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The heading of a page or of its section with the context actions on the right. A section heading (level 2) is *@
+@* separated from the previous section.                                                                          *@
+@namespace Platformus.Core.Admin.Components
+<div class="d-flex justify-content-between align-items-center @(Level == 2 ? "mt-5" : null) mb-3">
+  @RenderHN()
+  @if (ContextActions != null)
+  {
+    <Buttons>
+      @ContextActions
+    </Buttons>
+  }
+</div>
+
+@code {
+  /// <summary>Level of the heading: 1 for a page, 2 for a section, and so on.</summary>
+  [Parameter] public int Level { get; set; } = 1;
+
+  /// <summary>Text of the heading.</summary>
+  [Parameter] public string Text { get; set; } = string.Empty;
+
+  /// <summary>Name of a Bootstrap Icons icon shown before the text, without the "bi-" prefix (e.g. "file-earmark"), or null.</summary>
+  [Parameter] public string? Icon { get; set; }
+
+  /// <summary>Action buttons on the right (e.g. to create an item).</summary>
+  [Parameter] public RenderFragment? ContextActions { get; set; }
+
+  private RenderFragment RenderHN() => builder => {
+    builder.OpenElement(0, $"h{this.Level}");
+    builder.AddAttribute(1, "class", "text-truncate");
+
+    if (!string.IsNullOrEmpty(this.Icon))
+    {
+      builder.OpenElement(2, "i");
+      builder.AddAttribute(3, "class", $"bi bi-{this.Icon} me-2");
+      builder.AddAttribute(4, "aria-hidden", "true");
+      builder.CloseElement();
+    }
+
+    builder.AddContent(5, this.Text);
+    builder.CloseElement();
+  };
+}

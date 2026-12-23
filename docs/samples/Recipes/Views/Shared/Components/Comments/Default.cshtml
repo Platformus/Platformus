@@ -1,0 +1,11 @@
+﻿@model IEnumerable<App.Comments.CommentViewModel>
+
+<section class="comments">
+  @foreach (App.Comments.CommentViewModel comment in Model)
+  {
+    <article class="comments__item">
+      <h3>@comment.Name</h3>
+      <p>@comment.Text</p>
+    </article>
+  }
+</section>

@@ -1,0 +1,32 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The field of a relation member in the object form (see RelatedObjectsSelector). *@
+
+<div class="mb-3">
+  <label class="form-label" for="@id">@Member.Name</label>
+  <RelatedObjectsSelector Id="@id" Member="Member" ObjectIds="ObjectIds" IsMultiple="@Member.IsMultiple()" ExcludedId="ExcludedId" IsInvalid="@(Error != null)" OnChanged="OnChanged" />
+  @if (Error != null)
+  {
+    <div class="invalid-feedback d-block">@Error</div>
+  }
+</div>
+
+@code {
+  private readonly string id = $"relation{Guid.NewGuid():N}";
+
+  /// <summary>Relation member.</summary>
+  [Parameter, EditorRequired] public Member Member { get; set; } = default!;
+
+  /// <summary>IDs of the related objects in their order. The list is changed by the field.</summary>
+  [Parameter, EditorRequired] public List<int> ObjectIds { get; set; } = default!;
+
+  /// <summary>Object that can't be selected (e.g. the edited one, if the class is related to itself).</summary>
+  [Parameter] public int? ExcludedId { get; set; }
+
+  /// <summary>Validation error to show under the field.</summary>
+  [Parameter] public string? Error { get; set; }
+
+  /// <summary>Is called after the related objects are changed.</summary>
+  [Parameter] public EventCallback OnChanged { get; set; }
+}

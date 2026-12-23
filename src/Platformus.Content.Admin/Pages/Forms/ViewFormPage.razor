@@ -1,0 +1,194 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ContentView)]
+@page "/forms/{id:int}"
+@inject IApiClient1K<int, Form, FormFilter> FormApiClient
+@inject IApiClient1K<int, FormHandler, FormHandlerFilter> FormHandlerApiClient
+@inject IApiClient1K<int, Class, ClassFilter> ClassApiClient
+@inject FormHandlerTypeApiClient FormHandlerTypeApiClient
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<PageTitle>@Form?.Name</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@Form?.Name">
+  <ContextActions>
+    <AuthorizeView Policy="@Shared.Permissions.ContentManage" Context="authorization">
+      <EditActionButton Url="@($"/forms/{Id}/edit")" />
+      <DeleteActionButton OnClick="@(() => DeleteAsync(FormApiClient, Id, "/forms"))" />
+    </AuthorizeView>
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  @if (Form != null)
+  {
+    <dl>
+      <dt>
+        @CoreLocalizer["Name"]
+      </dt>
+      <dd>
+        @Form.Name
+      </dd>
+      <dt>
+        @CoreLocalizer["Code"]
+      </dt>
+      <dd>
+        @Form.Code
+      </dd>
+      @if (!string.IsNullOrEmpty(Form.Localized().SubmitButtonTitle))
+      {
+        <dt>
+          @ContentLocalizer["Forms.SubmitButtonTitle"]
+        </dt>
+        <dd>
+          @Form.Localized().SubmitButtonTitle
+        </dd>
+      }
+      @if (!string.IsNullOrEmpty(Form.RedirectUrl))
+      {
+        <dt>
+          @ContentLocalizer["Forms.RedirectUrl"]
+        </dt>
+        <dd>
+          @Form.RedirectUrl
+        </dd>
+      }
+    </dl>
+    @* The handlers are run one by one when the form is submitted, so their order matters (e.g. an object is *@
+    @* created before the email is sent).                                                                    *@
+    <Heading Level="2" Text="@ContentLocalizer["FormHandlers"]">
+      <ContextActions>
+        <AuthorizeView Policy="@Shared.Permissions.ContentManage" Context="authorization">
+          <CreateActionButton Text="@ContentLocalizer["FormHandlers.CreateFormHandler"]" Size="ButtonSize.Small" Url="@($"/forms/{Id}/form-handlers/create")" />
+        </AuthorizeView>
+      </ContextActions>
+    </Heading>
+    <Hint>@ContentLocalizer["FormHandlers.Hint"]</Hint>
+    <CompactTable IsEmpty="!FormHandlers.Any()">
+      <TableHeader>
+        <th>&nbsp;</th>
+        <th>@ContentLocalizer["FormHandlers.Handler"]</th>
+        <th>@ContentLocalizer["FormHandlers.Parameters"]</th>
+        <th>&nbsp;</th>
+      </TableHeader>
+      <TableBody>
+        <SortableTableBody TItem="FormHandler" Items="FormHandlers" OnReorder="OnFormHandlersReorder" Context="formHandler">
+          <tr role="button" @onclick="() => OnFormHandlerRowClick(formHandler)">
+            @* Dragging by the handle doesn't open the handler. *@
+            <td @onclick:stopPropagation="true">
+              <AuthorizeView Policy="@Shared.Permissions.ContentManage" Context="authorization">
+                <DragHandle />
+              </AuthorizeView>
+            </td>
+            <td>@GetName(formHandler)</td>
+            <td>@GetParametersText(formHandler)</td>
+            <ButtonsTableCell>
+              <AuthorizeView Policy="@Shared.Permissions.ContentManage" Context="authorization">
+                <EditActionButton Size="ButtonSize.Small" IsIconOnly="true" Url="@($"/forms/{Id}/form-handlers/{formHandler.Id}/edit")" />
+                <DeleteActionButton Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => DeleteAsync(FormHandlerApiClient, formHandler.Id)" />
+              </AuthorizeView>
+            </ButtonsTableCell>
+          </tr>
+        </SortableTableBody>
+      </TableBody>
+    </CompactTable>
+  }
+</LoadingContent>
+
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  /// <summary>ID of the form.</summary>
+  [Parameter] public int Id { get; set; }
+
+  private Form? Form { get; set; }
+  private List<FormHandler> FormHandlers { get; set; } = [];
+  private List<FormHandlerType> FormHandlerTypes { get; set; } = [];
+  private Dictionary<int, string> ClassNames { get; set; } = [];
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/forms", Text = this.ContentLocalizer["Forms"] }];
+    this.Form = await this.FormApiClient.GetByIdAsync(this.Id, inclusions: [new Inclusion<Form>(f => f.LocalizedForms)], cancellationToken: cancellationToken);
+
+    if (this.Form == null)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    this.FormHandlers = (await this.FormHandlerApiClient.GetAllAsync(new FormHandlerFilter { Form = new FormFilter { Id = new IntegerFilter { Equals = this.Id } } }, sort: "position", limit: 1000, cancellationToken: cancellationToken))?.ToList() ?? [];
+    this.FormHandlerTypes = await this.FormHandlerTypeApiClient.GetAllAsync(cancellationToken: cancellationToken);
+    this.ClassNames = (await this.ClassApiClient.GetAllAsync(sort: "name", limit: 1000, cancellationToken: cancellationToken))?.ToDictionary(c => c.Id, c => c.PluralName ?? c.Name ?? string.Empty) ?? [];
+  }
+
+  // The name of a handler that isn't registered anymore (e.g. its class is renamed) is its class name.
+  private string GetName(FormHandler formHandler)
+  {
+    FormHandlerType? formHandlerType = this.FormHandlerTypes.FirstOrDefault(fht => fht.CSharpClassName == formHandler.CSharpClassName);
+
+    return formHandlerType?.Name == null ? formHandler.CSharpClassName ?? string.Empty : this.ContentLocalizer[formHandlerType.Name];
+  }
+
+  // The values of the parameters are shown as a short text: the texts, the names of the checked ones, and the classes.
+  private string GetParametersText(FormHandler formHandler)
+  {
+    FormHandlerType? formHandlerType = this.FormHandlerTypes.FirstOrDefault(fht => fht.CSharpClassName == formHandler.CSharpClassName);
+    List<string> texts = [];
+
+    foreach (Shared.FormHandlerParameter parameter in formHandlerType?.Parameters ?? [])
+    {
+      switch (parameter.Editor)
+      {
+        case Shared.FormHandlerParameterEditors.Checkbox:
+          if (Shared.JsonParameters.GetBoolean(formHandler.Parameters, parameter.Code))
+            texts.Add(this.ContentLocalizer[parameter.Name]);
+
+          break;
+        case Shared.FormHandlerParameterEditors.ClassSelect:
+          int? classId = Shared.JsonParameters.GetInteger(formHandler.Parameters, parameter.Code);
+
+          if (classId != null && this.ClassNames.TryGetValue((int)classId, out string? className))
+            texts.Add(className);
+
+          break;
+        default:
+          string? text = Shared.JsonParameters.GetString(formHandler.Parameters, parameter.Code);
+
+          if (!string.IsNullOrEmpty(text))
+            texts.Add(text);
+
+          break;
+      }
+    }
+
+    return string.Join(", ", texts);
+  }
+
+  private async Task OnFormHandlersReorder(IReadOnlyList<FormHandler> formHandlers)
+  {
+    // Only the changed positions are saved. If saving fails, the list is reloaded to show the actual order.
+    for (int i = 0; i < formHandlers.Count; i++)
+    {
+      int position = i + 1;
+
+      if (formHandlers[i].Position == position) continue;
+
+      if (!await this.FormHandlerApiClient.PatchAsync(formHandlers[i].Id, fh => fh.Position, (int?)position))
+      {
+        await this.ReloadAsync();
+        return;
+      }
+
+      formHandlers[i].Position = position;
+    }
+  }
+
+  private void OnFormHandlerRowClick(FormHandler formHandler)
+  {
+    this.NavigationManager.NavigateToAdmin($"/forms/{this.Id}/form-handlers/{formHandler.Id}");
+  }
+}

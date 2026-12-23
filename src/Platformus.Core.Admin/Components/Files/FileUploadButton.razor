@@ -1,0 +1,55 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The button that uploads the files: the hidden input is opened by the label styled as an action button (see  *@
+@* ActionButton). It's disabled while the files are uploaded, then the input is re-created (by the key), so it *@
+@* doesn't keep the uploaded files.                                                                            *@
+@namespace Platformus.Core.Admin.Components
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+<label class="@CssClass" title="@Label" aria-label="@Label">
+  <i class="bi bi-upload"></i><span class="d-none d-md-inline ms-1">@Label</span>
+  <InputFile @key="version" class="d-none" accept="@Accept" multiple="@IsMultiple" disabled="@isUploading" OnChange="OnChange" />
+</label>
+
+@code {
+  private bool isUploading;
+  private int version;
+
+  /// <summary>Uploads the selected files. The button is disabled until it's completed.</summary>
+  [Parameter, EditorRequired] public EventCallback<InputFileChangeEventArgs> OnUpload { get; set; }
+
+  /// <summary>File types the browser offers (e.g. "image/*" or ".pdf,.docx"), or null for any.</summary>
+  [Parameter] public string? Accept { get; set; }
+
+  /// <summary>Whether several files can be selected at once.</summary>
+  [Parameter] public bool IsMultiple { get; set; }
+
+  /// <summary>Color: the primary button (e.g. the only action of a page) is filled, the other ones are outlined.</summary>
+  [Parameter] public ButtonColor Color { get; set; } = ButtonColor.Secondary;
+
+  /// <summary>Size (e.g. small in a dialog).</summary>
+  [Parameter] public ButtonSize Size { get; set; } = ButtonSize.Default;
+
+  /// <summary>Text of the button, "Upload" by default.</summary>
+  [Parameter] public string? Text { get; set; }
+
+  private string Label => this.Text ?? this.CoreLocalizer["Files.Upload"];
+
+  private string CssClass => $"{ButtonCssClass.Get(this.Color, this.Size)} text-nowrap mb-0{(this.isUploading ? " disabled" : null)}";
+
+  private async Task OnChange(InputFileChangeEventArgs e)
+  {
+    this.isUploading = true;
+
+    try
+    {
+      await this.OnUpload.InvokeAsync(e);
+    }
+
+    finally
+    {
+      this.isUploading = false;
+      this.version++;
+    }
+  }
+}

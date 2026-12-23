@@ -1,0 +1,24 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The links to the lists of the objects relating to an object (e.g. the posts of a category), separated by commas. *@
+@* A click on them doesn't click a table row.                                                                       *@
+@inject NavigationManager NavigationManager
+<span @onclick:stopPropagation="true">
+  @foreach ((ReverseRelation reverseRelation, int i) in ReverseRelations.Select((r, i) => (r, i)))
+  {
+    if (i != 0)
+    {
+      @(", ")
+    }
+    <a href="@NavigationManager.ToAdminUrl(reverseRelation.GetListUrl(ObjectId))">@reverseRelation.Text</a>
+  }
+</span>
+
+@code {
+  /// <summary>Relations to the object (see ObjectApiClient.GetReverseRelationsAsync).</summary>
+  [Parameter, EditorRequired] public IEnumerable<ReverseRelation> ReverseRelations { get; set; } = [];
+
+  /// <summary>ID of the related object (e.g. the category).</summary>
+  [Parameter, EditorRequired] public int ObjectId { get; set; }
+}

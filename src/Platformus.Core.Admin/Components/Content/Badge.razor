@@ -1,0 +1,31 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A small label (e.g. a culture, a type, or a status). The class attribute is added to the badge classes (e.g. for *@
+@* the margins).                                                                                                    *@
+@namespace Platformus.Core.Admin.Components
+<span class="@CssClass" @attributes="OtherAttributes">@ChildContent</span>
+
+@code {
+  /// <summary>Type of the badge (its color), the neutral one by default.</summary>
+  [Parameter] public BadgeType Type { get; set; } = BadgeType.Default;
+
+  /// <summary>Rounded badge (e.g. a counter).</summary>
+  [Parameter] public bool IsPill { get; set; }
+
+  /// <summary>Text of the badge.</summary>
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+
+  /// <summary>Other attributes of the badge element, the class attribute is added to the badge classes.</summary>
+  [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+  private string CssClass => string.Join(' ', new[]
+  {
+    "badge",
+    this.Type == BadgeType.Default ? "bg-body-tertiary text-body border" : $"text-bg-{this.Type.ToString().ToLowerInvariant()}",
+    this.IsPill ? "rounded-pill" : null,
+    this.AdditionalAttributes?.GetValueOrDefault("class") as string
+  }.Where(c => !string.IsNullOrEmpty(c)));
+
+  private IEnumerable<KeyValuePair<string, object>>? OtherAttributes => this.AdditionalAttributes?.Where(a => a.Key != "class");
+}

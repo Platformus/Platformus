@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>The REST API of the Platformus content: the objects of the classes defined in the admin panel, the menus, the forms, and the data model.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Platformus.Content.Api.Dto\Platformus.Content.Api.Dto.csproj" />
+    <ProjectReference Include="..\Platformus.Content.Domain.Services\Platformus.Content.Domain.Services.csproj" />
+    <ProjectReference Include="..\Platformus.Core.Api\Platformus.Core.Api.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Platformus.Content.Api.OpenApi" />
+  </ItemGroup>
+
+</Project>

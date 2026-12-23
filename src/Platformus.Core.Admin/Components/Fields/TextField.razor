@@ -1,0 +1,64 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A text field of a form (single-line or multiline) with its label, hints, and validation message. A localized value *@
+@* has its culture badge.                                                                                             *@
+@namespace Platformus.Core.Admin.Components
+@inherits InputText
+
+<div class="mb-3">
+  @if (!string.IsNullOrWhiteSpace(DisplayName ?? ValueExpression!.GetDisplayName()))
+  {
+    <label class="form-label" for="@this.GetId()">
+      @if (Culture != null)
+      {
+        <CultureBadge CultureId="@Culture!.Id" />
+      }
+      @(DisplayName ?? ValueExpression!.GetDisplayName())
+    </label>
+    @* The short hint continues the label (as the help texts of the checkboxes, see CheckboxField), the space before *@
+    @* the dash is a margin, as Blazor removes the whitespace between the elements.                                 *@
+    @if (!string.IsNullOrEmpty(LabelHint))
+    {
+      <span class="text-body-secondary ms-1" id="@LabelHintId">— @LabelHint</span>
+    }
+  }
+  @if (IsMultiline)
+  {
+    <textarea class="form-control @CssClass.ToBootstrapValidationClasses()" id="@this.GetId()" rows="@Rows" aria-describedby="@DescribedBy" @bind="@CurrentValue" @attributes="AdditionalAttributes"></textarea>
+  }
+  else
+  {
+    <input class="form-control @CssClass.ToBootstrapValidationClasses()" id="@this.GetId()" type="text" aria-describedby="@DescribedBy" @bind="@CurrentValue" @attributes="AdditionalAttributes" />
+  }
+  @if (!string.IsNullOrEmpty(HelpText))
+  {
+    <div class="form-text" id="@HelpTextId">@HelpText</div>
+  }
+  @if (this.ValueExpression != null)
+  {
+    <ValidationMessage class="invalid-feedback d-block" For=@ValueExpression />
+  }
+</div>
+
+@code {
+  /// <summary>Culture of a localized value (its badge is shown before the label), or null if the value isn't localized.</summary>
+  [Parameter] public Culture? Culture { get; set; }
+
+  /// <summary>Whether the field is a text area rather than a single-line box.</summary>
+  [Parameter] public bool IsMultiline { get; set; } = false;
+
+  /// <summary>Number of the visible lines of a multiline field.</summary>
+  [Parameter] public int? Rows { get; set; }
+
+  /// <summary>Text under the field that explains its value (e.g. the format), or null if there is none.</summary>
+  [Parameter] public string? HelpText { get; set; }
+
+  /// <summary>Short text after the label explaining the field (from a lowercase letter), or null if there is none.</summary>
+  [Parameter] public string? LabelHint { get; set; }
+
+  // The hints are read by the screen readers with the field.
+  private string? HelpTextId => string.IsNullOrEmpty(this.HelpText) ? null : $"{this.GetId()}Help";
+  private string? LabelHintId => string.IsNullOrEmpty(this.LabelHint) ? null : $"{this.GetId()}LabelHint";
+  private string? DescribedBy => this.LabelHintId == null ? this.HelpTextId : this.HelpTextId == null ? this.LabelHintId : $"{this.LabelHintId} {this.HelpTextId}";
+}

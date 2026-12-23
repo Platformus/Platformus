@@ -1,0 +1,101 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits ListPageBase<int, User, UserFilter>
+@attribute [Authorize(Policy = Shared.Permissions.AccessView)]
+@page "/users"
+@inject IApiClient1K<int, Role, RoleFilter> RoleApiClient
+
+<PageTitle>@CoreLocalizer["Users"]</PageTitle>
+
+<Heading Text="@CoreLocalizer["Users"]">
+  <ContextActions>
+    <AuthorizeView Policy="@Shared.Permissions.AccessManage" Context="authorization">
+      <CreateActionButton Text="@CoreLocalizer["Users.CreateUser"]" Url="/users/create" />
+    </AuthorizeView>
+  </ContextActions>
+</Heading>
+<Filter SearchPropertyPath="name" SearchLabel="@CoreLocalizer["Users.FullName"]">
+  <TextFilter Label="@CoreLocalizer["Users.CredentialIdentifier"]" FilteringPropertyPath="credentials.any.identifier" />
+  <SelectFilter TValue="int?" Label="@CoreLocalizer["Role"]" FilteringPropertyPath="userroles.any.role.id">
+    @if (this.Roles != null)
+    {
+      foreach (Role role in Roles)
+      {
+        <SelectOption Value="@role.Id" Text="@role.Name" />
+      }
+    }
+  </SelectFilter>
+  <DateRangeFilter Label="@CoreLocalizer["Users.Registered"]" FilteringPropertyPath="created" />
+</Filter>
+<LoadingContent IsLoaded="IsLoaded">
+  <Table TItem="User" IsSelectable="CanManage" Items="Users" Sort="@DefaultSort" OnRowClick="OnRowClick">
+    <TableColumns>
+      <TableColumn Title="@CoreLocalizer["Users.FullName"]" SortingPropertyPath="name">
+        <CellTemplate>
+          @context.Name
+        </CellTemplate>
+      </TableColumn>
+      <TableColumn Title="@CoreLocalizer["Users.Registered"]" SortingPropertyPath="created">
+        <CellTemplate>
+          @context.Created.ToShortDateAndTimeString()
+        </CellTemplate>
+      </TableColumn>
+      <TableColumn Title="@CoreLocalizer["Credentials"]">
+        <CellTemplate>
+          @foreach (Credential credential in context.Credentials!)
+          {
+            @credential.Identifier
+            <br />
+          }
+        </CellTemplate>
+      </TableColumn>
+      <TableColumn Title="@CoreLocalizer["Roles"]">
+        <CellTemplate>
+          @string.Join(", ", context.UserRoles!.Select(ur => ur.Role!.Name))
+        </CellTemplate>
+      </TableColumn>
+      <ButtonsTableColumn>
+        <AuthorizeView Policy="@Shared.Permissions.AccessManage" Context="authorization">
+          <EditActionButton Size="ButtonSize.Small" IsIconOnly="true" Url="@($"/users/{context.Id}/edit")" />
+          <DeleteActionButton Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => DeleteAsync(context.Id)" />
+        </AuthorizeView>
+      </ButtonsTableColumn>
+    </TableColumns>
+    <BulkActions Context="selectedItems">
+      <DeleteActionButton Size="ButtonSize.Small" OnClick="() => DeleteAsync(selectedItems, i => i.Id)" />
+    </BulkActions>
+  </Table>
+</LoadingContent>
+
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  private const string DefaultSort = "name";
+
+  // Only the ones who can manage the items can select the rows (to delete them).
+  private bool CanManage { get; set; }
+
+  private IPagedEnumerable<User>? Users { get; set; }
+  private IPagedEnumerable<Role>? Roles { get; set; }
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.CanManage = await this.IsAuthorizedAsync(Shared.Permissions.AccessManage);
+    this.Users = await this.ApiClient.GetAllAsync(
+      this.FilterMapper.Map<UserFilter>(), this.Sort ?? DefaultSort, this.Offset, this.Limit,
+      [
+        new InclusionBuilder<User>().Add(u => u.Credentials).ThenAdd(c => c.CredentialType).Build(),
+        new InclusionBuilder<User>().Add(u => u.UserRoles).ThenAdd(ur => ur.Role).Build()
+      ],
+      cancellationToken
+    );
+
+    this.Roles = await this.RoleApiClient.GetAllAsync(sort: "position", limit: 1000, cancellationToken: cancellationToken);
+  }
+
+  private void OnRowClick(User user)
+  {
+    this.NavigationManager.NavigateToAdmin($"/users/{user.Id}");
+  }
+}

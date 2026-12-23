@@ -1,0 +1,45 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A text field of a form for the name of a Bootstrap icon (e.g. "calendar-event") with its label and validation *@
+@* message. The icon is shown next to the field while the name is typed (the placeholder one, dimmed, while it's *@
+@* empty), the button opens the Bootstrap Icons site.                                                            *@
+@namespace Platformus.Core.Admin.Components
+@inherits InputText
+
+<div class="mb-3">
+  @if (!string.IsNullOrWhiteSpace(DisplayName ?? ValueExpression!.GetDisplayName()))
+  {
+    <label class="form-label" for="@this.GetId()">@(DisplayName ?? ValueExpression!.GetDisplayName())</label>
+  }
+  <div class="input-group">
+    <span class="input-group-text">
+      @if (string.IsNullOrWhiteSpace(CurrentValue))
+      {
+        <i class="bi bi-@Placeholder icon-field-icon text-body-tertiary"></i>
+      }
+      else
+      {
+        <i class="bi bi-@CurrentValue.Trim() icon-field-icon"></i>
+      }
+    </span>
+    <input class="form-control @CssClass.ToBootstrapValidationClasses()" id="@this.GetId()" type="text" placeholder="@Placeholder" value="@CurrentValue" @oninput="OnInput" @attributes="AdditionalAttributes" />
+    <a class="btn btn-outline-secondary" href="https://icons.getbootstrap.com/" target="_blank" rel="noopener" title="Bootstrap Icons" aria-label="Bootstrap Icons">
+      <i class="bi bi-three-dots"></i>
+    </a>
+  </div>
+  @if (this.ValueExpression != null)
+  {
+    <ValidationMessage class="invalid-feedback d-block" For=@ValueExpression />
+  }
+</div>
+
+@code {
+  private const string Placeholder = "calendar-event";
+
+  // The value is set while it's typed, so the icon is shown at once.
+  private void OnInput(ChangeEventArgs e)
+  {
+    this.CurrentValueAsString = e.Value as string;
+  }
+}

@@ -1,0 +1,79 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ContentManage)]
+@page "/forms/create"
+@page "/forms/{id:int}/edit"
+@inject IApiClient1K<int, Form, FormFilter> FormApiClient
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<PageTitle>@(Id == null ? ContentLocalizer["Forms.CreateForm.Title"] : ContentLocalizer["Forms.EditForm.Title"])</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@(Id == null ? ContentLocalizer["Forms.CreateForm.Title"] : ContentLocalizer["Forms.EditForm.Title"])">
+  <ContextActions>
+    <CultureSelector @bind-Culture="Culture" />
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  <PageForm Model="Form" OnValidSubmit="OnValidSubmit">
+    <TextField DisplayName="@CoreLocalizer["Name"]" @bind-Value="Form.Name" @bind-Value:after="OnNameChanged" />
+    <TextField DisplayName="@CoreLocalizer["Code"]" @bind-Value="Form.Code" />
+    <TextField DisplayName="@ContentLocalizer["Forms.SubmitButtonTitle"]" Culture="Culture" @bind-Value="Form.Localized(Culture.Id!).SubmitButtonTitle" />
+    <TextField DisplayName="@ContentLocalizer["Forms.RedirectUrl"]" @bind-Value="Form.RedirectUrl" placeholder="/thank-you" />
+    <Buttons>
+      <SaveButton />
+      <CancelButton Url="@($"/forms{(Id == null ? null : $"/{Id}")}")" />
+    </Buttons>
+  </PageForm>
+</LoadingContent>
+
+
+@code {
+  private readonly AutoFill codeAutoFill = new AutoFill();
+
+  /// <summary>ID of the edited form, or null if a new one is created.</summary>
+  [Parameter] public int? Id { get; set; }
+
+  private Form Form { get; set; } = new();
+  private Culture Culture { get; set; } = CultureSelector.DefaultCulture;
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = new();
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/forms", Text = this.ContentLocalizer["Forms"] }];
+
+    if (this.Id != null)
+    {
+      Form? form = await this.FormApiClient.GetByIdAsync((int)this.Id, inclusions: [new Inclusion<Form>(f => f.LocalizedForms)], cancellationToken: cancellationToken);
+
+      if (form == null)
+      {
+        this.NavigationManager.NotFound();
+        return;
+      }
+
+      this.Form = form;
+      this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/forms/{this.Id}", Text = form.Name });
+    }
+  }
+
+  private async Task OnValidSubmit()
+  {
+    ApiResult<Form> result = this.Id == null
+      ? await this.FormApiClient.PostAsync(this.Form)
+      : await this.FormApiClient.PutAsync(this.Form);
+
+    if (!result.IsSucceeded) return;
+
+    this.Id ??= result.Value?.Id;
+    this.NavigationManager.NavigateToAdmin($"/forms/{this.Id}");
+  }
+
+  // Fills the code from the name (e.g. "Contact form" → "ContactForm") until it's changed manually.
+  private void OnNameChanged()
+  {
+    this.Form.Code = this.codeAutoFill.Fill(this.Form.Code, this.Form.Name?.ToCode());
+  }
+}

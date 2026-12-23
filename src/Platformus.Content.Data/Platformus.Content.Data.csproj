@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>The database of the Platformus content (Entity Framework Core): the mapping of the content entities.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Platformus.Content.Data.Entities\Platformus.Content.Data.Entities.csproj" />
+    <ProjectReference Include="..\Platformus.Content.Shared\Platformus.Content.Shared.csproj" />
+    <ProjectReference Include="..\Platformus.Core.Data\Platformus.Core.Data.csproj" />
+  </ItemGroup>
+
+</Project>

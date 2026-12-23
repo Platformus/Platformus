@@ -1,0 +1,68 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@namespace Platformus.Installation.Admin.Pages
+@inject InstallationApiClient InstallationApiClient
+@inject IStringLocalizer<Resources.Installation> InstallationLocalizer
+
+<PageTitle>@InstallationLocalizer["Title"]</PageTitle>
+
+<Heading Text="@InstallationLocalizer["Title"]" />
+<Hint>@InstallationLocalizer["Description"]</Hint>
+<Heading Level="6" Text="@InstallationLocalizer["UserSecrets"]" />
+<CodeBlock Code="@UserSecretsExample" />
+<Heading Level="6" Text="appsettings.json" />
+<CodeBlock Code="@AppSettingsExample" />
+<Heading Level="6" Text="@InstallationLocalizer["EnvironmentVariables"]" />
+<CodeBlock Code="@EnvironmentVariablesExample" />
+<Hint>@InstallationLocalizer["EnvironmentVariablesRestart"]</Hint>
+<Alert Type="AlertType.Warning">@InstallationLocalizer["RemovePassword"]</Alert>
+<Buttons>
+  <Button Text="@InstallationLocalizer["TryAgain"]" Color="ButtonColor.Primary" IsDisabled="IsInstalling" OnClick="OnTryAgainButtonClick" />
+  @if (IsNotConfigured)
+  {
+    <span class="text-danger">@InstallationLocalizer["NotConfigured"]</span>
+  }
+</Buttons>
+
+@code {
+  private const string UserSecretsExample = """
+    dotnet user-secrets set "Installation:Administrator:Email" "admin@example.com"
+    dotnet user-secrets set "Installation:Administrator:Password" "your-password"
+    """;
+
+  private const string AppSettingsExample = """
+    "Installation": {
+      "Administrator": {
+        "Email": "admin@example.com",
+        "Password": "your-password"
+      }
+    }
+    """;
+
+  private const string EnvironmentVariablesExample = """
+    Installation__Administrator__Email=admin@example.com
+    Installation__Administrator__Password=your-password
+    """;
+
+  /// <summary>Fires when the installation is completed, so the admin panel starts.</summary>
+  [Parameter] public EventCallback OnCompleted { get; set; }
+
+  private bool IsInstalling { get; set; }
+  private bool IsNotConfigured { get; set; }
+
+  private async Task OnTryAgainButtonClick()
+  {
+    this.IsInstalling = true;
+    this.IsNotConfigured = false;
+
+    bool? isInstalled = await this.InstallationApiClient.PostAsync();
+
+    this.IsInstalling = false;
+
+    if (isInstalled == true)
+      await this.OnCompleted.InvokeAsync();
+
+    else this.IsNotConfigured = true;
+  }
+}

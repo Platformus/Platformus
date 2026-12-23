@@ -1,0 +1,9 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits MemberValueEditorBase
+@attribute [MemberValueEditor(Shared.MemberValueEditors.DateTime)]
+
+@* The editor of a date and time. *@
+
+<DateField id="@FieldId" DisplayName="@Member.Name" Type="InputDateType.DateTimeLocal" @bind-Value="Value.DateTimeValue" />

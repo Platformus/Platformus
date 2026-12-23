@@ -1,0 +1,10 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits MemberValuePreviewerBase
+@attribute [MemberValuePreviewer(Shared.MemberValuePreviewers.Text)]
+@inject IStringLocalizer<Core.Admin.Resources.Core> CoreLocalizer
+
+@* The previewer of a value shown as a text (e.g. a title, a number, or a date). *@
+
+@Object.Format(Member, CoreLocalizer)

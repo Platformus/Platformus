@@ -1,0 +1,26 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The column of a table with the buttons of a row (e.g. edit and delete). A click on the buttons does not click *@
+@* the row.                                                                                                      *@
+@namespace Platformus.Core.Admin.Components
+@typeparam TItem
+<TableColumn TItem="TItem" CssClass="text-end text-nowrap" Title="&nbsp;">
+  <CellTemplate>
+    @* The rows are acted on by the bulk actions while some of them are selected. *@
+    @if (Parent?.HasSelection != true)
+    {
+      <span class="d-inline-flex gap-1" @onclick:stopPropagation="true">
+        @ChildContent(context)
+      </span>
+    }
+  </CellTemplate>
+</TableColumn>
+
+@code {
+  /// <summary>Table the column belongs to.</summary>
+  [CascadingParameter(Name = "Parent")] public Table<TItem>? Parent { get; set; }
+
+  /// <summary>Buttons of a row.</summary>
+  [Parameter, EditorRequired] public RenderFragment<TItem> ChildContent { get; set; } = default!;
+}

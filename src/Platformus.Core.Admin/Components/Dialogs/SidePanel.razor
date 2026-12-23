@@ -1,0 +1,131 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The side panel that slides in from the right (e.g. with a small form). The header and the footer (e.g. with a    *@
+@* search box and buttons) stay in place, only the content scrolls. It's shown and hidden by the ShowAsync and      *@
+@* HideAsync methods. When the user closes it (by the close button, the backdrop, or Esc), it's hidden, unless the  *@
+@* owner handles the OnClosing callback (e.g. to discard the changes first). A panel can be shown over another one  *@
+@* (e.g. to edit a file over the one to select it), then only the top one is closed by Esc or the backdrop, and the *@
+@* one under it gets the focus back after.                                                                          *@
+@namespace Platformus.Core.Admin.Components
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+@* The keys don't go further, so Esc in a panel inside another one (e.g. in the filter) closes only this one. *@
+<div class="offcanvas offcanvas-end @(IsOpen ? "show" : null) @(IsHiding ? "hiding" : null)" style="@GetZIndexStyle(isBackdrop: false)" tabindex="-1" @onkeydown="OnKeyDown" @onkeydown:stopPropagation="true" @ref="element">
+  <div class="offcanvas-header border-bottom">
+    <h5 class="offcanvas-title">@Title</h5>
+    <button type="button" class="btn-close" aria-label="@CoreLocalizer["Close"]" @onclick="CloseAsync"></button>
+  </div>
+  @if (Header != null)
+  {
+    <div class="p-3 border-bottom">
+      @Header
+    </div>
+  }
+  @* The content ends with its own margin (e.g. of the last field), so the body has no padding at the bottom. *@
+  <div class="offcanvas-body pb-0">
+    @ChildContent
+  </div>
+  @if (Footer != null)
+  {
+    <div class="p-3 border-top">
+      <Buttons>
+        @Footer
+      </Buttons>
+    </div>
+  }
+</div>
+@if (IsBackdropRendered)
+{
+  <div class="offcanvas-backdrop fade @(IsBackdropShown ? "show" : null)" style="@GetZIndexStyle(isBackdrop: true)" @onclick="CloseAsync"></div>
+}
+
+@code {
+  /// <summary>Title in the header.</summary>
+  [Parameter] public string? Title { get; set; }
+
+  /// <summary>Content at the top of the panel, under the title (e.g. a search box).</summary>
+  [Parameter] public RenderFragment? Header { get; set; }
+
+  /// <summary>Content of the panel.</summary>
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+
+  /// <summary>Buttons at the bottom of the panel.</summary>
+  [Parameter] public RenderFragment? Footer { get; set; }
+
+  /// <summary>Called when the user closes the panel (the close button, backdrop, or Esc). The owner hides it then.</summary>
+  [Parameter] public EventCallback OnClosing { get; set; }
+
+  private bool IsOpen { get; set; }
+  private bool IsHiding { get; set; }
+  private bool IsBackdropRendered { get; set; }
+  private bool IsBackdropShown { get; set; }
+
+  // The open panels, the last one is on top.
+  private static readonly List<SidePanel> openPanels = [];
+
+  private ElementReference element;
+  private int level;
+
+  // The panel slides in by itself, and the backdrop is rendered transparent first, so it fades in.
+  public async Task ShowAsync()
+  {
+    bool wasOpen = this.IsOpen;
+
+    if (!openPanels.Contains(this))
+    {
+      this.level = openPanels.Count;
+      openPanels.Add(this);
+    }
+
+    this.IsOpen = true;
+    this.IsBackdropRendered = true;
+    this.StateHasChanged();
+    await Task.Delay(Transitions.Frame);
+    this.IsBackdropShown = true;
+    this.StateHasChanged();
+
+    // The panel gets the focus (the owner can move it further, e.g. to the search box), so Esc closes it right away.
+    if (!wasOpen)
+      await this.element.FocusAsync();
+  }
+
+  // The panel slides out and the backdrop fades out, then they are removed.
+  public async Task HideAsync()
+  {
+    if (!this.IsOpen || this.IsHiding) return;
+
+    this.IsHiding = true;
+    this.IsBackdropShown = false;
+    this.StateHasChanged();
+    await Task.Delay(Transitions.Slide);
+    this.IsOpen = false;
+    this.IsHiding = false;
+    this.IsBackdropRendered = false;
+    this.StateHasChanged();
+    openPanels.Remove(this);
+
+    if (openPanels.Count != 0)
+      await openPanels[^1].element.FocusAsync();
+  }
+
+  // The backdrop of a panel over another one is above the one under it, and the panel is above its backdrop (the first
+  // panel is 1045 in Bootstrap, the dialog backdrops are 1050).
+  private string? GetZIndexStyle(bool isBackdrop)
+  {
+    return this.level == 0 ? null : $"z-index: {1045 + this.level * 2 - (isBackdrop ? 1 : 0)};";
+  }
+
+  private async Task OnKeyDown(KeyboardEventArgs e)
+  {
+    if (e.Key == "Escape")
+      await this.CloseAsync();
+  }
+
+  private async Task CloseAsync()
+  {
+    if (this.OnClosing.HasDelegate)
+      await this.OnClosing.InvokeAsync();
+
+    else await this.HideAsync();
+  }
+}

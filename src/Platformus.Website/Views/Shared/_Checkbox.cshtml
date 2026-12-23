@@ -1,0 +1,6 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@model FieldViewModel
+
+<input class="field__checkbox checkbox" id="field@(Model.Code)" name="@Model.Code" type="checkbox" value="true" checked="@(Model.Value == "true")" required="@Model.IsRequired" />

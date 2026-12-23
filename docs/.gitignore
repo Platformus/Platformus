@@ -1,0 +1,7 @@
+# Only the generated folders at the root of the documentation (not the Api folders of the samples).
+/_site/
+/api/
+
+# The files uploaded to the samples when they are run.
+/samples/*/files/
+/samples/*/*/files/

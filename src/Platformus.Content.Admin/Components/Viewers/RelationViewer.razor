@@ -1,0 +1,24 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits MemberValueViewerBase
+@attribute [MemberValueViewer(Shared.MemberValueViewers.Relation)]
+@inject NavigationManager NavigationManager
+
+@* The viewer of the related objects, shown by their titles with the links to them. *@
+
+@{
+  List<int> objectIds = Object.GetRelatedObjectIds(Member).ToList();
+}
+@if (objectIds.Count != 0 && RelatedClass != null)
+{
+  <dt>
+    @Member.Name
+  </dt>
+  @foreach (int objectId in objectIds)
+  {
+    <dd>
+      <a href="@NavigationManager.ToAdminUrl($"/objects/{RelatedClass.Slug}/{objectId}")">@(RelatedTitles.GetValueOrDefault(objectId) ?? $"#{objectId}")</a>
+    </dd>
+  }
+}

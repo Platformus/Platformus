@@ -1,0 +1,44 @@
+﻿{
+  "$schema": "https://raw.githubusercontent.com/dotnet/docfx/main/schemas/docfx.schema.json",
+  "metadata": [
+    {
+      "src": [
+        {
+          "src": "../src",
+          "files": [ "**/*.csproj" ]
+        }
+      ],
+      "dest": "api"
+    }
+  ],
+  "build": {
+    "content": [
+      {
+        "files": [ "**/*.{md,yml}" ],
+        "exclude": [ "_site/**", "samples/**", "images/**", "README.md" ]
+      }
+    ],
+    "resource": [
+      {
+        "files": [ "images/**" ]
+      }
+    ],
+    "output": "_site",
+    "template": [ "default", "modern", "template" ],
+    "globalMetadata": {
+      "_appName": "Platformus",
+      "_appTitle": "Platformus",
+      "_appLogoPath": "images/logo.svg",
+      "_appFaviconPath": "images/logo.svg",
+      "_appFooter": "© 2025–2026 Dmitry Sikorsky · <a href=\"https://platformus.net/\">platformus.net</a> · <a href=\"https://github.com/Platformus/Platformus\">GitHub</a>",
+      "_enableSearch": true,
+      "_gitContribute": {
+        "repo": "https://github.com/Platformus/Platformus",
+        "branch": "main"
+      }
+    },
+    "sitemap": {
+      "baseUrl": "https://docs.platformus.net/"
+    }
+  }
+}

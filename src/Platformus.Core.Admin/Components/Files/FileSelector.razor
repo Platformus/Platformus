@@ -1,0 +1,310 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The side panel to select a file (or an image) from the file manager. The files of the opened folder are listed    *@
+@* with their previews and attributes, and they are managed right here: the folders are created, the files are       *@
+@* uploaded, edited (in the panel over this one) and deleted. It's shown by the SelectAsync method, or by the        *@
+@* SelectFolderAsync one to select a folder (then only the folders are listed, and the opened one is selected).      *@
+@* There are no forms in it, as it's usually inside the form of a page. The search box refers to a form that doesn't *@
+@* exist, so it belongs to no form, and Enter doesn't submit the page form.                                          *@
+@namespace Platformus.Core.Admin.Components
+@inject FileApiClient FileApiClient
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+<SidePanel @ref="panel" Title="@(IsFolderSelection ? CoreLocalizer["Files.SelectFolder"] : IsImage ? CoreLocalizer["Files.SelectImage"] : CoreLocalizer["Files.SelectFile"])" OnClosing="() => CloseAsync(null)">
+  <Header>
+    <SearchField @bind-Value="SearchText" OnSearch="OnSearch" @ref="searchField" />
+  </Header>
+  <ChildContent>
+    @* The panel has no heading for the opened folder, so it's the last item. The top level has no path. *@
+    @if (CurrentFolder != null)
+    {
+      <div class="mb-3">
+        <Breadcrumb Items="BreadcrumbItems" />
+      </div>
+    }
+    @if (Files != null)
+    {
+      if (!Files.Any())
+      {
+        <NothingFound />
+      }
+
+      <div class="list-group mb-3">
+        @foreach (File file in Files)
+        {
+          @* The files of the other types are shown (so it's clear where they are), but can't be selected. The name *@
+          @* is stretched over the item, so the whole item opens or selects the file, except the buttons above it.  *@
+          @* The item isn't darkened when it's pressed (as the table rows), as it would be by the buttons too.      *@
+          bool isDisabled = !file.IsFolder && !IsSelectable(file);
+
+          <div class="list-group-item @(isDisabled ? null : "list-group-item-action") d-flex align-items-center gap-3 p-2" style="--bs-list-group-action-active-bg: var(--bs-list-group-action-hover-bg);">
+            @* The preview is about as high as the two small buttons one under the other (they are centered). *@
+            <span class="d-flex flex-shrink-0 justify-content-center align-items-center bg-body-tertiary @(isDisabled ? "opacity-50" : null) rounded overflow-hidden" style="width: 4rem; height: 4rem;">
+              @if (file.IsImage())
+              {
+                <img class="w-100 h-100 object-fit-cover" src="@file.GetImageUrl(128, 128)" alt="" loading="lazy" />
+              }
+              else
+              {
+                <i class="bi @file.GetIcon() fs-2 @(file.IsFolder ? "text-warning" : "text-body-tertiary")"></i>
+              }
+            </span>
+            @* The zero minimum width lets the long names be truncated. *@
+            <span class="flex-grow-1 @(isDisabled ? "opacity-50" : null)" style="min-width: 0;">
+              <button type="button" class="stretched-link d-block w-100 p-0 text-start text-truncate text-body bg-transparent border-0" disabled="@isDisabled" @onclick="() => OnFileClick(file)"><PrivateFileIcon File="file" /> @file.Name</button>
+              <span class="small d-block text-truncate text-body-tertiary">@(file.IsFolder ? CoreLocalizer["Files.Folder"] : file.GetFormattedSize())</span>
+            </span>
+            <AuthorizeView Policy="@Shared.Permissions.FilesManage" Context="authorization">
+              @* The buttons are one under the other, so the name and the details have more space. *@
+              <div class="d-flex position-relative flex-column flex-shrink-0 gap-1 z-2">
+                <EditActionButton Text="@CoreLocalizer["Edit"]" Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => fileEditPanel.ShowAsync(file)" />
+                <DeleteActionButton Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => DeleteAsync(file)" />
+              </div>
+            </AuthorizeView>
+          </div>
+        }
+      </div>
+      if (Files.TotalCount > Files.Limit)
+      {
+        <Pagination ActivePageNumber="Files.ActivePageNumber" TotalPages="Files.TotalPages" OnPageChange="OnPageChange" />
+      }
+    }
+  </ChildContent>
+  <Footer>
+    @if (IsFolderSelection)
+    {
+      @* The top level is selected by clearing the field, so only a folder can be selected here. *@
+      <Button Text="@CoreLocalizer["Select"]" Color="ButtonColor.Primary" IsDisabled="@(CurrentFolder == null)" OnClick="() => CloseAsync(CurrentFolder)" />
+    }
+    <ActionButton Icon="folder-plus" Text="@CoreLocalizer["Files.CreateFolder"]" OnClick="() => fileEditPanel.ShowAsync(null, CurrentFolder)" />
+    @if (!IsFolderSelection)
+    {
+      <FileUploadButton Accept="@Accept" IsMultiple="true" OnUpload="OnUpload" />
+    }
+    <Button Text="@CoreLocalizer["Cancel"]" OnClick="() => CloseAsync(null)" />
+  </Footer>
+</SidePanel>
+
+<FileEditPanel IdPrefix="fileSelector" OnSaved="OnSaved" @ref="fileEditPanel" />
+
+<ConfirmDialog @ref="confirmDialog" />
+
+@code {
+  private const int Limit = 20;
+  private const int MaxUploadedFiles = 20;
+
+  // The folder that was opened last, so the next selection starts there (the files of one form are usually in one folder).
+  /// <summary>
+  /// Name of the hidden top-level folder of the temporary files (the files uploaded by the forms that aren't saved yet).
+  /// </summary>
+  internal const string TempFolderName = ".temp";
+
+  private static string? lastFolderId;
+
+  private bool IsFolderSelection { get; set; }
+  private bool IsImage { get; set; }
+  private IReadOnlyCollection<string> Extensions { get; set; } = [];
+  private string? FolderId { get; set; }
+  private File? CurrentFolder { get; set; }
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+  private IPagedEnumerable<File>? Files { get; set; }
+  private int Offset { get; set; }
+  private string? SearchText { get; set; }
+
+  // The file types the browser offers to upload.
+  private string? Accept => this.IsImage ? "image/*" : this.Extensions.Count == 0 ? null : string.Join(",", this.Extensions.Select(e => $".{e}"));
+
+  private SidePanel panel = default!;
+  private SearchField searchField = default!;
+  private FileEditPanel fileEditPanel = default!;
+  private ConfirmDialog confirmDialog = default!;
+  private bool shouldFocusSearch;
+  private TaskCompletionSource<File?>? selection;
+
+  /// <summary>Shows the panel and waits for the selection.</summary>
+  /// <param name="isImage">Whether only the images can be selected.</param>
+  /// <param name="extensions">
+  /// The extensions of the files that can be selected (e.g. "pdf"), or <c>null</c> (or empty) for any.
+  /// </param>
+  /// <returns>Selected file (with its localizations), or <c>null</c> if the selection is canceled.</returns>
+  public Task<File?> SelectAsync(bool isImage = false, IEnumerable<string>? extensions = null)
+  {
+    this.IsFolderSelection = false;
+    this.IsImage = isImage;
+    this.Extensions = extensions?.Select(e => e.TrimStart('.').ToLowerInvariant()).ToList() ?? [];
+    return this.ShowAsync(lastFolderId);
+  }
+
+  /// <summary>Shows the panel to select a folder and waits for the selection.</summary>
+  /// <param name="folderId">ID of the folder to open first (e.g. the selected one), or <c>null</c> for the top one.</param>
+  /// <returns>Selected folder, or <c>null</c> if the selection is canceled.</returns>
+  public Task<File?> SelectFolderAsync(string? folderId = null)
+  {
+    this.IsFolderSelection = true;
+    this.IsImage = false;
+    this.Extensions = [];
+    return this.ShowAsync(folderId);
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (this.shouldFocusSearch)
+    {
+      this.shouldFocusSearch = false;
+      await this.searchField.FocusAsync();
+    }
+  }
+
+  private async Task<File?> ShowAsync(string? folderId)
+  {
+    // The previous selection (if any) is considered canceled.
+    this.selection?.TrySetResult(null);
+
+    TaskCompletionSource<File?> selection = this.selection = new TaskCompletionSource<File?>();
+
+    this.FolderId = folderId;
+    this.Offset = 0;
+    this.SearchText = null;
+    await this.LoadAsync();
+
+    // The search is focused once the panel is shown (a hidden input can't be focused), so Esc works right away.
+    this.StateHasChanged();
+    await this.panel.ShowAsync();
+    this.shouldFocusSearch = true;
+    this.StateHasChanged();
+    return await selection.Task;
+  }
+
+  private async Task LoadAsync()
+  {
+    // Only the files and the folders of the opened folder are shown (the search is done in it too),
+    // except the hidden folder of the temporary files. Only the folders are shown when a folder is selected.
+    FileFilter filter = new FileFilter {
+      ParentId = this.FolderId == null ? new StringFilter { IsNull = true } : new StringFilter { Equals = this.FolderId },
+      IsFolder = this.IsFolderSelection ? new BooleanFilter { Equals = true } : null,
+      Name = new StringFilter {
+        NotEquals = this.FolderId == null ? FileSelector.TempFolderName : null,
+        Contains = string.IsNullOrWhiteSpace(this.SearchText) ? null : this.SearchText.Trim()
+      }
+    };
+
+    this.CurrentFolder = this.FolderId == null ? null : await this.FileApiClient.GetByIdAsync(this.FolderId);
+
+    // The folder that was opened last could be deleted meanwhile, then the top level is opened.
+    if (this.FolderId != null && this.CurrentFolder == null)
+    {
+      await this.OpenFolderAsync(null);
+      return;
+    }
+
+    await this.LoadBreadcrumbItemsAsync();
+
+    // The folders are always shown before the files, and the localizations are loaded for the selected image (its
+    // alternative texts).
+    this.Files = await this.FileApiClient.GetAllAsync(filter, "-isfolder,-created", this.Offset, Limit, [new InclusionBuilder<File>().Add(f => f.LocalizedFiles).Build()]);
+  }
+
+  private bool IsSelectable(File file)
+  {
+    if (file.IsFolder)
+      return false;
+
+    if (this.IsImage)
+      return file.IsImage();
+
+    return this.Extensions.Count == 0 || this.Extensions.Contains(file.GetExtension());
+  }
+
+  // The top level, the folders above the opened one, and the opened one. The folders are opened in the panel, not by
+  // the URLs.
+  private async Task LoadBreadcrumbItemsAsync()
+  {
+    if (this.CurrentFolder == null)
+    {
+      this.BreadcrumbItems = [];
+      return;
+    }
+
+    IEnumerable<File> parentFolders = await this.FileApiClient.GetParentFoldersAsync(this.CurrentFolder);
+
+    this.BreadcrumbItems = [
+      new BreadcrumbItem { Text = this.CoreLocalizer["Files"], OnClick = EventCallback.Factory.Create(this, () => this.OpenFolderAsync(null)) },
+      ..parentFolders.Select(f => new BreadcrumbItem { Text = f.Name, OnClick = EventCallback.Factory.Create(this, () => this.OpenFolderAsync(f.Id)) }),
+      new BreadcrumbItem { Text = this.CurrentFolder.Name }
+    ];
+  }
+
+  private async Task OpenFolderAsync(string? folderId)
+  {
+    this.FolderId = folderId;
+
+    // The folder selection doesn't change where the next file selection starts.
+    if (!this.IsFolderSelection)
+      lastFolderId = folderId;
+
+    this.Offset = 0;
+    this.SearchText = null;
+    await this.LoadAsync();
+  }
+
+  private async Task OnFileClick(File file)
+  {
+    if (file.IsFolder)
+      await this.OpenFolderAsync(file.Id);
+
+    else if (this.IsSelectable(file))
+      await this.CloseAsync(file);
+  }
+
+  private async Task OnSearch()
+  {
+    this.Offset = 0;
+    await this.LoadAsync();
+  }
+
+  private async Task OnPageChange(int pageNumber)
+  {
+    this.Offset = (pageNumber - 1) * Limit;
+    await this.LoadAsync();
+  }
+
+  // The created folder (it isn't in the list yet) is opened, so the files can be uploaded into it right away, and the
+  // edited file is shown in the list again (e.g. with the new name).
+  private async Task OnSaved(File file)
+  {
+    if (file.IsFolder && this.Files?.Any(f => f.Id == file.Id) != true)
+      await this.OpenFolderAsync(file.Id);
+
+    else await this.LoadAsync();
+
+    this.shouldFocusSearch = true;
+  }
+
+  // A folder with the files or the other folders can't be deleted (the error is shown by the API error handler).
+  private async Task DeleteAsync(File file)
+  {
+    if (await this.confirmDialog.ShowDeleteConfirmationAsync(this.CoreLocalizer) && await this.FileApiClient.DeleteAsync(file.Id))
+      await this.LoadAsync();
+
+    this.shouldFocusSearch = true;
+  }
+
+  // Uploads the files into the opened folder, they are shown first then (as the newest ones), and one of them can be selected.
+  private async Task OnUpload(InputFileChangeEventArgs e)
+  {
+    foreach (IBrowserFile file in e.GetMultipleFiles(MaxUploadedFiles))
+      await this.FileApiClient.PostAsync(new File { Parent = this.CurrentFolder }, file);
+
+    this.Offset = 0;
+    this.SearchText = null;
+    await this.LoadAsync();
+  }
+
+  private async Task CloseAsync(File? file)
+  {
+    this.selection?.TrySetResult(file);
+    this.selection = null;
+    await this.panel.HideAsync();
+  }
+}

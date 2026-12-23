@@ -1,0 +1,99 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ContentView)]
+@page "/forms/{formId:int}/fields/{id:int}"
+@inject IApiClient1K<int, Field, FieldFilter> FieldApiClient
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<PageTitle>@Field?.Localized().Name</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@Field?.Localized().Name">
+  <ContextActions>
+    <AuthorizeView Policy="@Shared.Permissions.ContentManage" Context="authorization">
+      <EditActionButton Url="@($"/forms/{FormId}/fields/{Id}/edit")" />
+      <DeleteActionButton OnClick="@(() => DeleteAsync(FieldApiClient, Id, "/forms"))" />
+    </AuthorizeView>
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  @if (Field != null)
+  {
+    <dl>
+      <dt>
+        @CoreLocalizer["Name"]
+      </dt>
+      <dd>
+        @Field.Localized().Name
+      </dd>
+      <dt>
+        @CoreLocalizer["Code"]
+      </dt>
+      <dd>
+        @Field.Code
+      </dd>
+    </dl>
+    <Heading Level="2" Text="@CoreLocalizer["Value"]" />
+    <dl>
+      <dt>
+        @CoreLocalizer["Type"]
+      </dt>
+      <dd>
+        @ContentLocalizer[Field.FieldType?.Name ?? string.Empty]
+      </dd>
+      <dt>
+        @ContentLocalizer["Fields.IsRequired"]
+      </dt>
+      <dd>
+        @CoreLocalizer.YesNo(Field.IsRequired)
+      </dd>
+      @if (Field.FieldType?.Id == Shared.FieldTypes.FileUpload)
+      {
+        <dt>
+          @ContentLocalizer["Fields.FileExtensions"]
+        </dt>
+        <dd>
+          @(string.IsNullOrEmpty(Field.FileExtensions) ? ContentLocalizer["Fields.FileExtensions.Default"] : Field.FileExtensions)
+        </dd>
+      }
+    </dl>
+  }
+</LoadingContent>
+
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  /// <summary>ID of the form the field belongs to.</summary>
+  [Parameter] public int FormId { get; set; }
+
+  /// <summary>ID of the field.</summary>
+  [Parameter] public int Id { get; set; }
+
+  private Field? Field { get; set; }
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/forms", Text = this.ContentLocalizer["Forms"] }];
+    this.Field = await this.FieldApiClient.GetByIdAsync(
+      this.Id,
+      [
+        new Inclusion<Field>(f => f.Form),
+        new Inclusion<Field>(f => f.FieldType),
+        new Inclusion<Field>(f => f.LocalizedFields)
+      ],
+      cancellationToken: cancellationToken
+    );
+
+    // The field must belong to the form in the address.
+    if (this.Field?.Form == null || this.Field.Form.Id != this.FormId)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/forms/{this.FormId}", Text = this.Field.Form.Name });
+  }
+}

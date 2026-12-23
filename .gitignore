@@ -1,8 +1,15 @@
 .vs/
 bin/
 obj/
-src/Platformus.Installer/Input/
+*.user
 *.min.css
 *.min.js
 pack.bat
 push.bat
+/MyApp.Admin/files
+/MyApp.Admin/wwwroot/tinymce
+TestResults/
+/samples/*/*/files
+*.db
+*.db-shm
+*.db-wal

@@ -1,0 +1,151 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The side panel to create a folder or to edit a file or folder: its name, whether it's private (everything in a     *@
+@* private folder is), and, for an image, its alternative texts in all the cultures.                                  *@
+@* It's shown by the ShowAsync method, and the saved file or folder is passed to the OnSaved callback.                *@
+@* There is no form in it, as it can be inside the form of a page (e.g. with an image field). The inputs handle Enter *@
+@* themselves, and they refer to a form that doesn't exist, so they belong to no form, and Enter doesn't submit the   *@
+@* page form.                                                                                                         *@
+@namespace Platformus.Core.Admin.Components
+@using FluentValidation
+@inject FileApiClient FileApiClient
+@inject ICultureCache CultureCache
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+<SidePanel @ref="panel" Title="@(EditedFile == null ? CoreLocalizer["Files.CreateFolder"] : CoreLocalizer["Edit"])">
+  <ChildContent>
+    <div class="mb-3">
+      <label class="form-label" for="@($"{IdPrefix}Name")">@CoreLocalizer["Name"]</label>
+      <input class="form-control @(NameError == null ? null : "is-invalid")" id="@($"{IdPrefix}Name")" form="noForm" maxlength="128" @bind="Name" @bind:event="oninput" @bind:after="() => NameError = null" @onkeydown="OnKeyDown" @ref="nameInput" />
+      @if (NameError != null)
+      {
+        <div class="invalid-feedback d-block">@NameError</div>
+      }
+    </div>
+    @* Everything in a private folder is private, so the checkbox is checked and disabled there. The hint continues the *@
+    @* label after a dash, as the one of a checkbox field (see CheckboxField).                                         *@
+    <div class="form-check mb-3">
+      <input class="form-check-input" id="@($"{IdPrefix}IsPrivate")" type="checkbox" form="noForm" aria-describedby="@($"{IdPrefix}IsPrivateHelp")" checked="@(IsPrivate || IsParentPrivate)" disabled="@IsParentPrivate" @onchange="e => IsPrivate = (bool)e.Value!" />
+      <label class="form-check-label" for="@($"{IdPrefix}IsPrivate")">@CoreLocalizer[IsFolder ? "Files.Private.Folder" : "Files.Private"]</label>
+      <span class="text-body-secondary ms-1" id="@($"{IdPrefix}IsPrivateHelp")">— @CoreLocalizer[IsParentPrivate ? "Files.Private.Parent.Hint" : IsFolder ? "Files.Private.Folder.Hint" : "Files.Private.Hint"]</span>
+    </div>
+    @if (EditedFile?.IsImage() == true && Cultures != null)
+    {
+      foreach (Culture culture in Cultures)
+      {
+        LocalizedFile localizedFile = EditedFile.Localized(culture.Id!);
+        string id = $"{IdPrefix}Alt{culture.Id!.ToPascalCase()}";
+
+        <div class="mb-3">
+          <label class="form-label" for="@id">
+            <CultureBadge CultureId="@culture.Id" />
+            @CoreLocalizer["Files.Alt"]
+          </label>
+          <input class="form-control" id="@id" form="noForm" maxlength="256" @bind="localizedFile.Alt" @bind:event="oninput" @onkeydown="OnKeyDown" />
+        </div>
+      }
+    }
+  </ChildContent>
+  <Footer>
+    <Button Text="@CoreLocalizer["Save"]" Color="ButtonColor.Primary" OnClick="SaveAsync" />
+    <Button Text="@CoreLocalizer["Cancel"]" OnClick="() => panel.HideAsync()" />
+  </Footer>
+</SidePanel>
+
+@code {
+  /// <summary>Prefix of the input IDs (e.g. "file" for "fileName"), so they are unique if there are several panels on a page.</summary>
+  [Parameter] public string IdPrefix { get; set; } = "file";
+
+  /// <summary>Called with the created or edited file or folder (with its localizations) when it's saved.</summary>
+  [Parameter] public EventCallback<File> OnSaved { get; set; }
+
+  // The edited file or folder (with its localizations), or null if a folder is created.
+  private File? EditedFile { get; set; }
+  private File? Parent { get; set; }
+  private string? Name { get; set; }
+  private string? NameError { get; set; }
+  private bool IsPrivate { get; set; }
+  private bool IsParentPrivate { get; set; }
+  private IEnumerable<Culture>? Cultures { get; set; }
+
+  // A new one is a folder (only the folders are created here).
+  private bool IsFolder => this.EditedFile?.IsFolder != false;
+
+  private SidePanel panel = default!;
+  private ElementReference nameInput;
+  private bool shouldFocusName;
+
+  /// <summary>
+  /// Shows the panel to edit the file or folder, or to create a folder in the parent one (or on the top level) if the
+  /// file is <c>null</c>.
+  /// </summary>
+  public async Task ShowAsync(File? file, File? parent = null)
+  {
+    // The file is loaded again with its localizations (the lists usually don't have them).
+    this.EditedFile = file == null ? null : await this.FileApiClient.GetByIdAsync(file.Id, [new InclusionBuilder<File>().Add(f => f.LocalizedFiles).Build()]);
+    this.Parent = file?.Parent ?? parent;
+    this.Name = this.EditedFile?.Name;
+    this.NameError = null;
+    this.IsPrivate = this.EditedFile?.IsPrivate ?? false;
+
+    // The parent folder is loaded again, as the file has only its ID, and it could become private meanwhile.
+    string? parentId = this.Parent?.Id;
+
+    this.IsParentPrivate = parentId != null && (await this.FileApiClient.GetByIdAsync(parentId))?.IsPrivate == true;
+    this.Cultures = await this.CultureCache.GetCulturesAsync();
+
+    if (file != null && this.EditedFile == null) return;
+
+    // The panel is called by the other components, so it renders itself with the loaded file (otherwise its title and
+    // fields are old). The name is focused once the panel is shown (a hidden input can't be focused).
+    this.StateHasChanged();
+    await this.panel.ShowAsync();
+    this.shouldFocusName = true;
+    this.StateHasChanged();
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (this.shouldFocusName)
+    {
+      this.shouldFocusName = false;
+      await this.nameInput.FocusAsync();
+    }
+  }
+
+  private async Task OnKeyDown(KeyboardEventArgs e)
+  {
+    if (e.Key == "Enter")
+      await this.SaveAsync();
+  }
+
+  private async Task SaveAsync()
+  {
+    // The same message as the forms show (they are validated by FluentValidation).
+    if (string.IsNullOrWhiteSpace(this.Name))
+    {
+      this.NameError = ValidatorOptions.Global.LanguageManager.GetString("NotEmptyValidator").Replace("{PropertyName}", "Name");
+      return;
+    }
+
+    string name = this.Name.Trim();
+
+    // The other values of an edited file are set by the server, so only the name, whether it's private, and the
+    // alternative texts (of an image) are sent.
+    ApiResult<File> result = this.EditedFile == null
+      ? await this.FileApiClient.PostAsync(new File { Parent = this.Parent, Name = name, IsPrivate = this.IsPrivate })
+      : await this.FileApiClient.PutAsync(new File { Id = this.EditedFile.Id, Parent = this.EditedFile.Parent, Name = name, IsPrivate = this.IsPrivate, LocalizedFiles = this.EditedFile.IsImage() ? this.EditedFile.LocalizedFiles : null });
+
+    // The errors are shown by the API error handler.
+    if (!result.IsSucceeded) return;
+
+    // The saved file is loaded again, as its URL changes when it's renamed.
+    File? savedFile = this.EditedFile == null ? result.Value : await this.FileApiClient.GetByIdAsync(this.EditedFile.Id, [new InclusionBuilder<File>().Add(f => f.LocalizedFiles).Build()]);
+
+    await this.panel.HideAsync();
+
+    if (savedFile != null)
+      await this.OnSaved.InvokeAsync(savedFile);
+  }
+}

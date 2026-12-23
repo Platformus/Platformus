@@ -1,0 +1,18 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* Whether an object is published or is a draft. *@
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+@if (IsPublished)
+{
+  <Badge Type="BadgeType.Success">@ContentLocalizer["Objects.Published"]</Badge>
+}
+else
+{
+  <Badge>@ContentLocalizer["Objects.Draft"]</Badge>
+}
+
+@code {
+  /// <summary>Whether the object is published.</summary>
+  [Parameter] public bool IsPublished { get; set; }
+}

@@ -1,0 +1,248 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.DataModelManage)]
+@page "/classes/{classId:int}/members/create"
+@page "/classes/{classId:int}/members/{id:int}/edit"
+@inject IApiClient1K<int, Class, ClassFilter> ClassApiClient
+@inject IApiClient1K<int, Member, Filters.MemberFilter> MemberApiClient
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<PageTitle>@(Id == null ? ContentLocalizer["Members.CreateMember.Title"] : ContentLocalizer["Members.EditMember.Title"])</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@(Id == null ? ContentLocalizer["Members.CreateMember.Title"] : ContentLocalizer["Members.EditMember.Title"])" />
+<LoadingContent IsLoaded="IsLoaded">
+  <PageForm Model="Member" OnValidSubmit="OnValidSubmit">
+    <TextField DisplayName="@CoreLocalizer["Name"]" @bind-Value="Member.Name" @bind-Value:after="OnNameChanged" />
+    <TextField DisplayName="@CoreLocalizer["Code"]" @bind-Value="Member.Code" />
+    <Heading Level="2" Text="@CoreLocalizer["Value"]" />
+    @* The type can't be changed, as the values are stored by it. *@
+    <SelectField DisplayName="@CoreLocalizer["Type"]" ValidationFor="() => Member.MemberTypeId" @bind-Value="MemberTypeId" disabled="@(Id != null)">
+      @foreach (Shared.MemberType memberType in Shared.MemberTypes.All)
+      {
+        <SelectOption Value="@memberType.Id" Text="@ContentLocalizer[memberType.Name]" />
+      }
+    </SelectField>
+    @foreach (ParameterValue parameterValue in ParameterValues)
+    {
+      @* The maximum number of the values is set only for a multiple member. *@
+      if (parameterValue.Parameter.Code == Shared.MemberTypeParameters.MaxCount && !IsMultiple)
+      {
+        continue;
+      }
+
+      if (parameterValue.Parameter.Editor == Shared.MemberTypeParameterEditors.SingleOrMultiple)
+      {
+        <SegmentedField DisplayName="@ContentLocalizer[parameterValue.Parameter.Name]" @bind-Value="parameterValue.BooleanValue">
+          <SegmentedControlOption Value="false" Text="@ContentLocalizer["MemberTypeParameters.IsMultiple.Single"]" />
+          <SegmentedControlOption Value="true" Text="@ContentLocalizer["MemberTypeParameters.IsMultiple.Multiple"]" />
+        </SegmentedField>
+      }
+      else if (parameterValue.Parameter.Editor == Shared.MemberTypeParameterEditors.TextArea)
+      {
+        <TextField id="@parameterValue.Parameter.Code.ToCamelCase()" DisplayName="@ContentLocalizer[parameterValue.Parameter.Name]" IsMultiline="true" Rows="5" @bind-Value="parameterValue.StringValue" />
+      }
+      else if (parameterValue.Parameter.Editor == Shared.MemberTypeParameterEditors.Checkbox)
+      {
+        <CheckboxField id="@parameterValue.Parameter.Code.ToCamelCase()" DisplayName="@ContentLocalizer[parameterValue.Parameter.Name]" @bind-Value="parameterValue.BooleanValue" />
+      }
+      else if (parameterValue.Parameter.Editor == Shared.MemberTypeParameterEditors.IntegerBox)
+      {
+        <NumberField TValue="int?" id="@parameterValue.Parameter.Code.ToCamelCase()" DisplayName="@ContentLocalizer[parameterValue.Parameter.Name]" @bind-Value="parameterValue.IntegerValue" />
+      }
+      else if (parameterValue.Parameter.Editor == Shared.MemberTypeParameterEditors.DecimalBox)
+      {
+        <NumberField TValue="decimal?" id="@parameterValue.Parameter.Code.ToCamelCase()" DisplayName="@ContentLocalizer[parameterValue.Parameter.Name]" @bind-Value="parameterValue.DecimalValue" />
+      }
+      else if (parameterValue.Parameter.Editor == Shared.MemberTypeParameterEditors.ClassSelect)
+      {
+        <SelectField TValue="int?" id="@parameterValue.Parameter.Code.ToCamelCase()" DisplayName="@ContentLocalizer[parameterValue.Parameter.Name]" @bind-Value="parameterValue.IntegerValue">
+          @if (Classes != null)
+          {
+            foreach (Class relatedClass in Classes)
+            {
+              <SelectOption Value="@relatedClass.Id" Text="@(relatedClass.PluralName ?? relatedClass.Name)" />
+            }
+          }
+        </SelectField>
+      }
+      else if (parameterValue.Parameter.Editor == Shared.MemberTypeParameterEditors.FolderSelect)
+      {
+        <FolderField id="@parameterValue.Parameter.Code.ToCamelCase()" DisplayName="@ContentLocalizer[parameterValue.Parameter.Name]" HelpText="@GetHint(parameterValue.Parameter)" @bind-Value="parameterValue.StringValue" />
+      }
+      else
+      {
+        <TextField id="@parameterValue.Parameter.Code.ToCamelCase()" DisplayName="@ContentLocalizer[parameterValue.Parameter.Name]" HelpText="@GetHint(parameterValue.Parameter)" @bind-Value="parameterValue.StringValue" />
+      }
+    }
+    @if (Shared.MemberTypes.CanBeLocalizable(MemberTypeId))
+    {
+      <CheckboxField DisplayName="@ContentLocalizer["Members.Localize"]" @bind-Value="Member.IsLocalizable" />
+    }
+    @if (Shared.MemberTypes.CanBeTitle(MemberTypeId))
+    {
+      <CheckboxField DisplayName="@ContentLocalizer["Members.UseAsTitle"]" @bind-Value="Member.IsTitle" />
+    }
+    <CheckboxField DisplayName="@ContentLocalizer["Members.ShowInTable"]" @bind-Value="Member.IsShownInList" />
+    @if (Shared.MemberTypes.IsFilterable(MemberTypeId))
+    {
+      <CheckboxField DisplayName="@ContentLocalizer["Members.UseAsFilter"]" @bind-Value="Member.IsFilterable" />
+    }
+    <Buttons>
+      <SaveButton />
+      <CancelButton Url="@($"/classes/{ClassId}{(this.Id == null ? null : $"/members/{Id}")}")" />
+    </Buttons>
+  </PageForm>
+</LoadingContent>
+
+@code {
+  private readonly AutoFill codeAutoFill = new AutoFill();
+
+  /// <summary>ID of the class the member belongs to.</summary>
+  [Parameter] public int ClassId { get; set; }
+
+  /// <summary>ID of the edited member, or null if a new one is created.</summary>
+  [Parameter] public int? Id { get; set; }
+
+  private Class? Class { get; set; }
+  private Member Member { get; set; } = new();
+  private string? MemberTypeId
+  {
+    get => this.Member.MemberTypeId;
+
+    set
+    {
+      this.Member.MemberTypeId = string.IsNullOrEmpty(value) ? null : value;
+
+      // The flags the new type doesn't support are hidden, so they're cleared to pass the validation.
+      this.Member.IsLocalizable &= Shared.MemberTypes.CanBeLocalizable(this.Member.MemberTypeId);
+      this.Member.IsTitle &= Shared.MemberTypes.CanBeTitle(this.Member.MemberTypeId);
+      this.Member.IsFilterable &= Shared.MemberTypes.IsFilterable(this.Member.MemberTypeId);
+      this.RebuildParameterValues();
+    }
+  }
+
+  private List<ParameterValue> ParameterValues { get; set; } = [];
+
+  // Whether the member has several values (the types that allow it have the switch).
+  private bool IsMultiple => this.ParameterValues.FirstOrDefault(pv => pv.Parameter.Code == Shared.MemberTypeParameters.IsMultiple)?.BooleanValue == true;
+
+  private IEnumerable<Class>? Classes { get; set; }
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/classes", Text = this.ContentLocalizer["Classes"] }];
+    this.Class = await this.ClassApiClient.GetByIdAsync(this.ClassId, cancellationToken: cancellationToken);
+
+    if (this.Class == null)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    if (this.Id != null)
+    {
+      Member? member = await this.MemberApiClient.GetByIdAsync((int)this.Id, cancellationToken: cancellationToken);
+
+      if (member == null)
+      {
+        this.NavigationManager.NotFound();
+        return;
+      }
+
+      this.Member = member;
+    }
+
+    else
+    {
+      this.Member.Class = new Class { Id = this.ClassId };
+    }
+
+    // The classes the relation members can relate to.
+    this.Classes = (await this.ClassApiClient.GetAllAsync(sort: "pluralname", limit: 1000, cancellationToken: cancellationToken))?.ToList();
+    this.RebuildParameterValues();
+
+    // The related class could be deleted, then none is selected, so it's cleared when the member is saved again.
+    if (this.Classes != null)
+    {
+      foreach (ParameterValue parameterValue in this.ParameterValues.Where(pv => pv.Parameter.Editor == Shared.MemberTypeParameterEditors.ClassSelect && !this.Classes.Any(c => c.Id == pv.IntegerValue)))
+        parameterValue.IntegerValue = null;
+    }
+    this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/classes/{ClassId}", Text = this.Class.Name });
+
+    if (this.Id != null)
+      this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/classes/{ClassId}/members/{this.Id}", Text = this.Member.Name });
+  }
+
+  private async Task OnValidSubmit()
+  {
+    this.Member.Parameters = Shared.JsonParameters.Create(
+      this.ParameterValues.ToDictionary(
+        pv => pv.Parameter.Code,
+        pv => pv.Parameter.Code == Shared.MemberTypeParameters.MaxCount && !this.IsMultiple ? null : pv.Parameter.Editor switch {
+          Shared.MemberTypeParameterEditors.Checkbox or Shared.MemberTypeParameterEditors.SingleOrMultiple => (object?)pv.BooleanValue,
+          Shared.MemberTypeParameterEditors.IntegerBox or Shared.MemberTypeParameterEditors.ClassSelect => pv.IntegerValue,
+          Shared.MemberTypeParameterEditors.DecimalBox => pv.DecimalValue,
+          _ => pv.StringValue
+        }
+      )
+    );
+
+    ApiResult<Member> result = this.Id == null
+      ? await this.MemberApiClient.PostAsync(this.Member)
+      : await this.MemberApiClient.PutAsync(this.Member);
+
+    if (!result.IsSucceeded) return;
+
+    this.Id ??= result.Value?.Id;
+    this.NavigationManager.NavigateToAdmin($"/classes/{this.ClassId}/members/{this.Id}");
+  }
+
+  // Fills the code from the name (e.g. "Meta description" → "MetaDescription") until it's changed manually.
+  private void OnNameChanged()
+  {
+    this.Member.Code = this.codeAutoFill.Fill(this.Member.Code, this.Member.Name?.ToCode());
+  }
+
+  // Returns the hint of the parameter (its name with ".Hint" in the resources, e.g. the format of the value), or null
+  // if it has none.
+  private string? GetHint(Shared.MemberTypeParameter parameter)
+  {
+    LocalizedString hint = this.ContentLocalizer[$"{parameter.Name}.Hint"];
+
+    return hint.ResourceNotFound ? null : hint.Value;
+  }
+
+  // Creates the editors of the selected member type parameters, keeping the values of the same parameters.
+  private void RebuildParameterValues()
+  {
+    this.ParameterValues = Shared.MemberTypeParameters.Get(this.MemberTypeId).Select(p => {
+      ParameterValue? previous = this.ParameterValues.FirstOrDefault(pv => pv.Parameter.Code == p.Code);
+
+      return new ParameterValue(p) {
+        BooleanValue = previous?.BooleanValue ?? Shared.JsonParameters.GetBoolean(this.Member.Parameters, p.Code),
+        IntegerValue = previous != null ? previous.IntegerValue : Shared.JsonParameters.GetInteger(this.Member.Parameters, p.Code),
+        // An integer limit is kept when the type is changed from the integer number to the decimal one.
+        DecimalValue = previous != null ? previous.DecimalValue ?? previous.IntegerValue : Shared.JsonParameters.GetDecimal(this.Member.Parameters, p.Code),
+        StringValue = previous != null ? previous.StringValue : Shared.JsonParameters.GetString(this.Member.Parameters, p.Code)
+      };
+    }).ToList();
+  }
+
+  private class ParameterValue
+  {
+    public Shared.MemberTypeParameter Parameter { get; }
+    public bool BooleanValue { get; set; }
+    public int? IntegerValue { get; set; }
+    public decimal? DecimalValue { get; set; }
+    public string? StringValue { get; set; }
+
+    public ParameterValue(Shared.MemberTypeParameter parameter)
+    {
+      this.Parameter = parameter;
+    }
+  }
+}

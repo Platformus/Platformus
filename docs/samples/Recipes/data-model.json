@@ -1,0 +1,35 @@
+﻿{
+  "format": "platformus-data-model",
+  "version": 1,
+  "classes": [
+    {
+      "isSingleton": false,
+      "name": "Post",
+      "pluralName": "Posts",
+      "code": "Post",
+      "slug": "posts",
+      "isShownInMenu": true,
+      "members": [
+        { "name": "URL", "code": "Url", "memberType": "url", "parameters": { "isRequired": true }, "isShownInList": true, "position": 1 },
+        { "name": "Title", "code": "Title", "memberType": "singleLinePlainText", "parameters": { "isRequired": true }, "isLocalizable": true, "isTitle": true, "isShownInList": true, "isFilterable": true, "position": 2 },
+        { "name": "Content", "code": "Content", "memberType": "html", "isLocalizable": true, "position": 3 },
+        { "name": "Cover", "code": "Cover", "memberType": "image", "position": 4 }
+      ],
+      "apiMethods": []
+    },
+    {
+      "isSingleton": false,
+      "name": "Comment",
+      "pluralName": "Comments",
+      "code": "Comment",
+      "slug": "comments",
+      "isShownInMenu": true,
+      "members": [
+        { "name": "Post", "code": "Post", "memberType": "relation", "parameters": { "class": "Post", "isRequired": true }, "isShownInList": true, "isFilterable": true, "position": 1 },
+        { "name": "Name", "code": "Name", "memberType": "singleLinePlainText", "parameters": { "isRequired": true, "maxLength": 64 }, "isTitle": true, "isShownInList": true, "position": 2 },
+        { "name": "Text", "code": "Text", "memberType": "multilinePlainText", "parameters": { "isRequired": true, "maxLength": 1024 }, "position": 3 }
+      ],
+      "apiMethods": []
+    }
+  ]
+}

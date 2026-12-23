@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>The REST API of the Platformus core, built with Magicalizer: the files, the users and the authentication, the roles and permissions, the cultures, and the configurations.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Magicalizer" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Platformus.Core.Api.Dto\Platformus.Core.Api.Dto.csproj" />
+    <ProjectReference Include="..\Platformus.Core.Domain.Services\Platformus.Core.Domain.Services.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,130 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The field of several files of the file manager (e.g. the images of a product): their list, which can be reordered *@
+@* by dragging, and the buttons to select or upload more files. A removed file stays in the file manager.            *@
+@namespace Platformus.Core.Admin.Components
+@using Platformus.Core.Admin.ApiClients
+@inject FileApiClient FileApiClient
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+<div class="mb-3">
+  <div class="form-label" id="@id">@DisplayName</div>
+  @if (Files.Count != 0)
+  {
+    <SortableList TItem="Api.Dto.File" Data="Files" Class="mb-2" OnReorder="OnFilesReorder">
+      <ItemTemplate>
+        <div class="d-flex align-items-center gap-3">
+          <DragHandle />
+          @if (IsImage)
+          {
+            <ImageDetails File="context" CultureId="@CultureId" />
+          }
+          else
+          {
+            <FileLink File="context" />
+          }
+          <span class="ms-auto">
+            <ActionButton Icon="x-lg" Text="@CoreLocalizer["Files.Remove"]" Color="ButtonColor.Danger" Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => RemoveAsync(context)" />
+          </span>
+        </div>
+      </ItemTemplate>
+    </SortableList>
+  }
+  <div class="d-flex flex-wrap gap-2" role="group" aria-labelledby="@id">
+    <ActionButton Icon="folder2-open" Text="@CoreLocalizer["Select"]" Size="ButtonSize.Small" OnClick="SelectAsync" />
+    <FileUploadButton Accept="@Accept" IsMultiple="true" Size="ButtonSize.Small" OnUpload="OnUpload" />
+  </div>
+  @if (Error != null)
+  {
+    <div class="invalid-feedback d-block">@Error</div>
+  }
+</div>
+
+<FileSelector @ref="fileSelector" />
+
+@code {
+  // More files can't be uploaded at once.
+  private const int MaxUploadedFileCount = 100;
+
+  private readonly string id = $"fileListField{Guid.NewGuid():N}";
+  private FileSelector fileSelector = default!;
+
+  /// <summary>Label of the field.</summary>
+  [Parameter, EditorRequired] public string DisplayName { get; set; } = string.Empty;
+
+  /// <summary>Files in their order. The field changes the list itself.</summary>
+  [Parameter, EditorRequired] public List<Api.Dto.File> Files { get; set; } = [];
+
+  /// <summary>Whether only the images can be selected and uploaded (they are shown by their previews then).</summary>
+  [Parameter] public bool IsImage { get; set; }
+
+  /// <summary>Extensions of the files that can be selected and uploaded (e.g. "pdf"), or <c>null</c> (or empty) for any.</summary>
+  [Parameter] public IEnumerable<string>? AllowedExtensions { get; set; }
+
+  /// <summary>
+  /// Whether the files are uploaded into the temporary folder, as their final folder isn't known yet
+  /// (e.g. it includes the ID of the object, and the object service moves them when the object is saved).
+  /// </summary>
+  [Parameter] public bool IsTemporary { get; set; }
+
+  /// <summary>Path of the folder the files are uploaded into (e.g. "products"), it's created if it's missing. The top level is used if it isn't set.</summary>
+  [Parameter] public string? Folder { get; set; }
+
+  /// <summary>Culture of the alternative texts of the images, the current one by default.</summary>
+  [Parameter] public string? CultureId { get; set; }
+
+  /// <summary>Validation error, or null if there is none.</summary>
+  [Parameter] public string? Error { get; set; }
+
+  /// <summary>Fires after a file is added, removed, or moved.</summary>
+  [Parameter] public EventCallback OnChanged { get; set; }
+
+  private string? Accept => this.IsImage ? "image/*" : this.AllowedExtensions?.Any() == true ? string.Join(",", this.AllowedExtensions.Select(e => $".{e.TrimStart('.')}")) : null;
+
+  private async Task SelectAsync()
+  {
+    Api.Dto.File? file = await this.fileSelector.SelectAsync(this.IsImage, this.AllowedExtensions);
+
+    if (file != null)
+      await this.AddAsync(file);
+  }
+
+  private async Task OnUpload(InputFileChangeEventArgs e)
+  {
+    // The errors are shown by the API error handler.
+    foreach (IBrowserFile browserFile in e.GetMultipleFiles(MaxUploadedFileCount))
+    {
+      ApiResult<Api.Dto.File> result = await this.FileApiClient.PostAsync(new Api.Dto.File(), browserFile, this.IsTemporary, this.Folder);
+
+      if (result.Value != null)
+        await this.AddAsync(result.Value);
+    }
+  }
+
+  // A file is added once.
+  private async Task AddAsync(Api.Dto.File file)
+  {
+    if (this.Files.Any(f => f.Id == file.Id)) return;
+
+    this.Files.Add(file);
+    await this.OnChanged.InvokeAsync();
+  }
+
+  private async Task RemoveAsync(Api.Dto.File file)
+  {
+    this.Files.Remove(file);
+    await this.OnChanged.InvokeAsync();
+  }
+
+  private async Task OnFilesReorder(SortableListEventArgs args)
+  {
+    if (args.OldIndex == args.NewIndex) return;
+
+    Api.Dto.File file = this.Files[args.OldIndex];
+
+    this.Files.RemoveAt(args.OldIndex);
+    this.Files.Insert(Math.Min(args.NewIndex, this.Files.Count), file);
+    await this.OnChanged.InvokeAsync();
+  }
+}

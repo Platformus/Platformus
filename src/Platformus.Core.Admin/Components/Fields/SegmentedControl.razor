@@ -1,0 +1,72 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A group of buttons one of which is active (e.g. the grid or table view). The options are the                    *@
+@* SegmentedControlOption components, they only describe the buttons, and the control renders them, so they always *@
+@* match the current value.                                                                                        *@
+@namespace Platformus.Core.Admin.Components
+@typeparam TValue
+@attribute [CascadingTypeParameter(nameof(TValue))]
+
+<CascadingValue Value="this" Name="Parent" IsFixed="true">
+  @ChildContent
+</CascadingValue>
+<div class="btn-group" role="group" aria-label="@Label" aria-labelledby="@LabelledBy">
+  @foreach (SegmentedControlOption<TValue> option in options)
+  {
+    bool isActive = EqualityComparer<TValue?>.Default.Equals(Value, option.Value);
+
+    <button type="button" class="@ButtonCssClass.Get(isActive ? ButtonColor.Primary : ButtonColor.Secondary, Size)" title="@(option.Icon == null ? null : option.Text)" aria-label="@(option.Icon == null ? null : option.Text)" aria-pressed="@(isActive ? "true" : "false")" @onclick="() => SelectAsync(option.Value)">
+      @if (option.Icon == null)
+      {
+        @option.Text
+      }
+      else
+      {
+        <i class="bi bi-@(option.Icon)"></i>
+      }
+    </button>
+  }
+</div>
+
+@code {
+  private readonly List<SegmentedControlOption<TValue>> options = [];
+
+  /// <summary>Value of the active option.</summary>
+  [Parameter] public TValue? Value { get; set; }
+
+  /// <summary>Fires when another option is clicked (<c>@bind-Value</c>).</summary>
+  [Parameter] public EventCallback<TValue?> ValueChanged { get; set; }
+
+  /// <summary>Size of the buttons.</summary>
+  [Parameter] public ButtonSize Size { get; set; } = ButtonSize.Default;
+
+  /// <summary>Accessible name of the group if it has no visible label (e.g. "View").</summary>
+  [Parameter] public string? Label { get; set; }
+
+  /// <summary>ID of the element that labels the group (e.g. the label of a field).</summary>
+  [Parameter] public string? LabelledBy { get; set; }
+
+  /// <summary>Options (see SegmentedControlOption).</summary>
+  [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+  internal void AddOption(SegmentedControlOption<TValue> option)
+  {
+    this.options.Add(option);
+    this.StateHasChanged();
+  }
+
+  internal void RemoveOption(SegmentedControlOption<TValue> option)
+  {
+    if (this.options.Remove(option))
+      this.StateHasChanged();
+  }
+
+  private async Task SelectAsync(TValue? value)
+  {
+    if (EqualityComparer<TValue?>.Default.Equals(this.Value, value)) return;
+
+    this.Value = value;
+    await this.ValueChanged.InvokeAsync(value);
+  }
+}

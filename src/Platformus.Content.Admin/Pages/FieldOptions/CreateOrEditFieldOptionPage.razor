@@ -1,0 +1,95 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ContentManage)]
+@page "/forms/{formId:int}/fields/{fieldId:int}/field-options/create"
+@page "/forms/{formId:int}/fields/{fieldId:int}/field-options/{id:int}/edit"
+@inject IApiClient1K<int, Form, FormFilter> FormApiClient
+@inject IApiClient1K<int, Field, FieldFilter> FieldApiClient
+@inject IApiClient1K<int, FieldOption, FieldOptionFilter> FieldOptionApiClient
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<PageTitle>@(Id == null ? ContentLocalizer["FieldOptions.CreateFieldOption.Title"] : ContentLocalizer["FieldOptions.EditFieldOption.Title"])</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@(Id == null ? ContentLocalizer["FieldOptions.CreateFieldOption.Title"] : ContentLocalizer["FieldOptions.EditFieldOption.Title"])">
+  <ContextActions>
+    <CultureSelector @bind-Culture="Culture" />
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  <PageForm Model="FieldOption" OnValidSubmit="OnValidSubmit">
+    <TextField DisplayName="@CoreLocalizer["Value"]" Culture="Culture" @bind-Value="FieldOption.Localized(Culture.Id!).Value" />
+    <Buttons>
+      <SaveButton />
+      <CancelButton Url="@(Id == null ? "/forms" : $"/forms/{FormId}/fields/{FieldId}/field-options/{Id}")" />
+    </Buttons>
+  </PageForm>
+</LoadingContent>
+
+@code {
+  /// <summary>ID of the form the field belongs to.</summary>
+  [Parameter] public int FormId { get; set; }
+
+  /// <summary>ID of the field the option belongs to.</summary>
+  [Parameter] public int FieldId { get; set; }
+
+  /// <summary>ID of the edited option, or null if a new one is created.</summary>
+  [Parameter] public int? Id { get; set; }
+
+  private Form? Form { get; set; }
+  private Field? Field { get; set; }
+  private FieldOption FieldOption { get; set; } = new();
+  private Culture Culture { get; set; } = CultureSelector.DefaultCulture;
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/forms", Text = this.ContentLocalizer["Forms"] }];
+    this.Form = await this.FormApiClient.GetByIdAsync(this.FormId, cancellationToken: cancellationToken);
+    this.Field = await this.FieldApiClient.GetByIdAsync(this.FieldId, inclusions: [new Inclusion<Field>(f => f.LocalizedFields)], cancellationToken: cancellationToken);
+
+    if (this.Form == null || this.Field == null)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    if (this.Id != null)
+    {
+      FieldOption? fieldOption = await this.FieldOptionApiClient.GetByIdAsync((int)this.Id, inclusions: [new Inclusion<FieldOption>(fo => fo.LocalizedFieldOptions)], cancellationToken: cancellationToken);
+
+      if (fieldOption == null)
+      {
+        this.NavigationManager.NotFound();
+        return;
+      }
+
+      this.FieldOption = fieldOption;
+    }
+
+    else
+    {
+      this.FieldOption.Field = new Field { Id = this.FieldId };
+    }
+
+    this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/forms/{this.FormId}", Text = this.Form.Name });
+    this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/forms/{this.FormId}/fields/{this.FieldId}", Text = this.Field.Localized().Name });
+
+    if (this.Id != null)
+      this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/forms/{this.FormId}/fields/{this.FieldId}/field-options/{this.Id}", Text = this.FieldOption.Localized().Value });
+  }
+
+  private async Task OnValidSubmit()
+  {
+    ApiResult<FieldOption> result = this.Id == null
+      ? await this.FieldOptionApiClient.PostAsync(this.FieldOption)
+      : await this.FieldOptionApiClient.PutAsync(this.FieldOption);
+
+    if (!result.IsSucceeded) return;
+
+    this.Id ??= result.Value?.Id;
+    this.NavigationManager.NavigateToAdmin($"/forms/{this.FormId}/fields/{this.FieldId}/field-options/{this.Id}");
+  }
+}

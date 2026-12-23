@@ -1,0 +1,81 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The body of a table whose rows can be reordered by dragging (by the DragHandle in each row). *@
+@namespace Platformus.Core.Admin.Components
+@typeparam TItem where TItem : class
+@implements IAsyncDisposable
+@inject IJSRuntime JSRuntime
+
+<tbody @ref="element">
+  @foreach (TItem item in items)
+  {
+    @ChildContent(item)
+  }
+</tbody>
+
+@code {
+  /// <summary>Items in their current order.</summary>
+  [Parameter, EditorRequired] public IEnumerable<TItem>? Items { get; set; }
+
+  /// <summary>Row of an item (the whole <c>tr</c> element, including the drag handle).</summary>
+  [Parameter, EditorRequired] public RenderFragment<TItem> ChildContent { get; set; } = default!;
+
+  /// <summary>Fires after a row is dragged, with all the items in the new order.</summary>
+  [Parameter] public EventCallback<IReadOnlyList<TItem>> OnReorder { get; set; }
+
+  private ElementReference element;
+  private List<TItem> items = [];
+  private IEnumerable<TItem>? currentItems;
+  private DotNetObjectReference<SortableTableBody<TItem>>? dotNetObjectReference;
+  private IJSObjectReference? sortable;
+
+  /// <summary>Called from JavaScript after a row is dropped at a new place.</summary>
+  [JSInvokable]
+  public async Task OnUpdateAsync(int oldIndex, int newIndex)
+  {
+    if (oldIndex == newIndex || oldIndex < 0 || oldIndex >= this.items.Count) return;
+
+    TItem item = this.items[oldIndex];
+
+    this.items.RemoveAt(oldIndex);
+    this.items.Insert(Math.Min(newIndex, this.items.Count), item);
+    this.StateHasChanged();
+    await this.OnReorder.InvokeAsync(this.items.ToList());
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    try
+    {
+      if (this.sortable != null)
+      {
+        await this.sortable.InvokeVoidAsync("destroy");
+        await this.sortable.DisposeAsync();
+      }
+    }
+
+    catch (JSDisconnectedException)
+    {
+    }
+
+    this.dotNetObjectReference?.Dispose();
+  }
+
+  protected override void OnParametersSet()
+  {
+    // The items are copied only when they are (re)loaded, so the order changed by dragging is kept.
+    if (ReferenceEquals(this.Items, this.currentItems)) return;
+
+    this.currentItems = this.Items;
+    this.items = this.Items?.ToList() ?? [];
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender) return;
+
+    this.dotNetObjectReference = DotNetObjectReference.Create(this);
+    this.sortable = await this.JSRuntime.InvokeAsync<IJSObjectReference>("initializeSortable", this.element, DragHandle.Selector, this.dotNetObjectReference);
+  }
+}

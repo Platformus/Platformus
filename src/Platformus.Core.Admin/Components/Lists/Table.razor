@@ -1,0 +1,172 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A table of items with the sortable columns (see TableColumn), the pagination, and the message when nothing is      *@
+@* found. The rows can be selected by the checkboxes, then the bar with the bulk actions is shown above the table and *@
+@* the row buttons (see ButtonsTableColumn) are hidden, so there is one place of the actions. The selection is reset  *@
+@* when the items are changed (e.g. reloaded after an action or on another page).                                     *@
+@namespace Platformus.Core.Admin.Components
+@typeparam TItem
+@attribute [CascadingTypeParameter(nameof(TItem))]
+@inject NavigationManager NavigationManager
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+<CascadingValue Value="this" Name="Parent" IsFixed="true">
+  @if (HasSelection)
+  {
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2 px-3 py-2 bg-body-tertiary border rounded" role="toolbar" aria-label="@CoreLocalizer["Table.BulkActions"]">
+      <span class="me-2">@CoreLocalizer["Table.Selected", selectedItems.Count]</span>
+      @BulkActions?.Invoke(SelectedItems)
+      <span class="ms-auto">
+        <ActionButton Icon="x-lg" Text="@CoreLocalizer["Table.ClearSelection"]" Size="ButtonSize.Small" OnClick="OnClearSelectionClick" />
+      </span>
+    </div>
+  }
+  <div class="table-responsive mb-3 border rounded">
+    <table class="table table-hover mb-0 align-middle">
+      <thead>
+        <tr>
+          @if (IsSelectable)
+          {
+            @* The fixed width keeps the column as narrow as the checkbox. *@
+            <th style="width: 1px;">
+              <input class="form-check-input" type="checkbox" aria-label="@CoreLocalizer["Table.SelectAll"]" checked="@IsAllSelected" disabled="@(Items?.Any() != true)" @onchange="OnSelectAllChange" />
+            </th>
+          }
+          @TableColumns
+        </tr>
+      </thead>
+      <tbody>
+        @if (Items != null)
+        {
+          if (!Items.Any())
+          {
+            <tr>
+              <td colspan="@(Columns.Count + (IsSelectable ? 1 : 0))"><NothingFound /></td>
+            </tr>
+          }
+
+          foreach (TItem item in Items)
+          {
+            <tr role="button" class="@(selectedItems.Contains(item) ? "table-active" : null)" @onclick="() => OnRowClick.InvokeAsync(item)">
+              @if (IsSelectable)
+              {
+                @* A click on the checkbox (or around it in the cell) does not click the row. *@
+                <td @onclick:stopPropagation="true">
+                  <input class="form-check-input" type="checkbox" aria-label="@CoreLocalizer["Select"]" checked="@selectedItems.Contains(item)" @onchange="() => ToggleSelection(item)" />
+                </td>
+              }
+              @foreach (TableColumn<TItem> column in Columns)
+              {
+                <td class="@column.CssClass">
+                  @column.CellTemplate!(item)
+                </td>
+              }
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (Items?.TotalCount > 0)
+  {
+    <div class="d-flex justify-content-between align-items-center">
+      <Pagination ActivePageNumber="Items?.ActivePageNumber ?? 0" TotalPages="Items?.TotalPages ?? 0" OnPageChange="OnPageChange" />
+      <span class="mb-3">
+        @{
+          int offset = (Items?.Offset ?? 0) + 1;
+          int limit = Math.Min((Items?.Offset ?? 0) + (Items?.Limit ?? 0), Items?.TotalCount ?? 0);
+          int totalCount = Items?.TotalCount ?? 0;
+        }
+        @offset–@limit @CoreLocalizer["Table.Of"] @totalCount @CoreLocalizer["Table.Items"]
+      </span>
+    </div>
+  }
+</CascadingValue>
+
+@code {
+  /// <summary>Columns (see TableColumn and ButtonsTableColumn).</summary>
+  [Parameter] public RenderFragment TableColumns { get; set; } = default!;
+
+  /// <summary>Items of the current page with the paging info.</summary>
+  [Parameter] public IPagedEnumerable<TItem>? Items { get; set; }
+
+  /// <summary>Default sorting of the items (e.g. "name"), shown in the headers until another one is chosen.</summary>
+  [Parameter] public string Sort { get; set; } = string.Empty;
+
+  /// <summary>Fires when a row is clicked (e.g. to open the item).</summary>
+  [Parameter] public EventCallback<TItem> OnRowClick { get; set; }
+
+  /// <summary>Whether the rows can be selected for the bulk actions (e.g. only if the user can manage the items).</summary>
+  [Parameter] public bool IsSelectable { get; set; }
+
+  /// <summary>Buttons of the bulk actions (e.g. delete), shown when some rows are selected. The context is the selected items.</summary>
+  [Parameter] public RenderFragment<IReadOnlyList<TItem>>? BulkActions { get; set; }
+
+  /// <summary>Selected items in the order of the rows.</summary>
+  public IReadOnlyList<TItem> SelectedItems => this.Items?.Where(this.selectedItems.Contains).ToList() ?? [];
+
+  /// <summary>Whether some rows are selected (then the row buttons are hidden).</summary>
+  public bool HasSelection => this.selectedItems.Count != 0;
+
+  internal List<TableColumn<TItem>> Columns { get; set; } = [];
+
+  private readonly HashSet<TItem> selectedItems = [];
+  private IPagedEnumerable<TItem>? selectionItems;
+
+  private bool IsAllSelected => this.Items?.Any() == true && this.Items.All(this.selectedItems.Contains);
+
+  /// <summary>Deselects all the rows.</summary>
+  public void ClearSelection()
+  {
+    this.selectedItems.Clear();
+    this.StateHasChanged();
+  }
+
+  // The selection belongs to the items it was made in, so it's reset when they are changed (e.g. reloaded).
+  protected override void OnParametersSet()
+  {
+    if (!ReferenceEquals(this.Items, this.selectionItems))
+    {
+      this.selectedItems.Clear();
+      this.selectionItems = this.Items;
+    }
+
+    if (!this.IsSelectable)
+      this.selectedItems.Clear();
+  }
+
+  internal void AddColumn(TableColumn<TItem> column)
+  {
+    this.Columns.Add(column);
+    this.StateHasChanged();
+  }
+
+  private void ToggleSelection(TItem item)
+  {
+    if (!this.selectedItems.Remove(item))
+      this.selectedItems.Add(item);
+  }
+
+  // The button re-renders the table itself, unlike a call of ClearSelection from the page.
+  private void OnClearSelectionClick()
+  {
+    this.selectedItems.Clear();
+  }
+
+  private void OnSelectAllChange()
+  {
+    if (this.IsAllSelected)
+      this.selectedItems.Clear();
+
+    else this.selectedItems.UnionWith(this.Items ?? Enumerable.Empty<TItem>());
+  }
+
+  private void OnPageChange(int pageNumber)
+  {
+    // The pagination is shown only if there are items.
+    int offset = (pageNumber - 1) * this.Items!.Limit;
+
+    this.NavigationManager.NavigateTo(this.NavigationManager.GetUriWithQueryParameter("offset", offset));
+  }
+}

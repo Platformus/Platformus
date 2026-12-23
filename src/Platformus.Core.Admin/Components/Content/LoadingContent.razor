@@ -1,0 +1,22 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The data of a page (e.g. a form or the values of an item): a spinner until it's loaded for the first time (see  *@
+@* PageBase.IsLoaded). The rest of the page (the heading, the buttons etc.) is shown right away.                   *@
+@namespace Platformus.Core.Admin.Components
+@if (IsLoaded)
+{
+  @ChildContent
+}
+else
+{
+  <LoadingSpinner />
+}
+
+@code {
+  /// <summary>Whether the data is loaded.</summary>
+  [Parameter] public bool IsLoaded { get; set; }
+
+  /// <summary>Data shown once it's loaded.</summary>
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+}

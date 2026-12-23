@@ -1,0 +1,4 @@
+﻿<Solution>
+  <Project Path="PlatformusApp/PlatformusApp.csproj" />
+  <Project Path="PlatformusApp.Admin/PlatformusApp.Admin.csproj" />
+</Solution>

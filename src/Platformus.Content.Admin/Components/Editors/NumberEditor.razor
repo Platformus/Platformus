@@ -1,0 +1,9 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits MemberValueEditorBase
+@attribute [MemberValueEditor(Shared.MemberValueEditors.Number)]
+
+@* The editor of a number. *@
+
+<NumberField TValue="decimal?" id="@FieldId" DisplayName="@Member.Name" @bind-Value="Value.DecimalValue" />

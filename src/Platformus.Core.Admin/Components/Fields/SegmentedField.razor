@@ -1,0 +1,31 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A field of a form with a SegmentedControl and its label (e.g. a single or multiple value). The options are the *@
+@* SegmentedControlOption components.                                                                             *@
+@namespace Platformus.Core.Admin.Components
+@typeparam TValue
+@attribute [CascadingTypeParameter(nameof(TValue))]
+
+<div class="mb-3">
+  <div class="form-label" id="@labelId">@DisplayName</div>
+  <SegmentedControl TValue="TValue" Value="Value" ValueChanged="ValueChanged" LabelledBy="@labelId">
+    @ChildContent
+  </SegmentedControl>
+</div>
+
+@code {
+  private readonly string labelId = $"segmentedField{Guid.NewGuid():N}";
+
+  /// <summary>Label of the field.</summary>
+  [Parameter, EditorRequired] public string DisplayName { get; set; } = string.Empty;
+
+  /// <summary>Value of the active option.</summary>
+  [Parameter] public TValue? Value { get; set; }
+
+  /// <summary>Fires when another option is clicked (<c>@bind-Value</c>).</summary>
+  [Parameter] public EventCallback<TValue?> ValueChanged { get; set; }
+
+  /// <summary>Options (see SegmentedControlOption).</summary>
+  [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+}

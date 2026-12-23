@@ -1,0 +1,86 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A filter field by one of the options (e.g. a role). The options are the SelectOption components, the empty one *@
+@* (meaning any) is added by the select. The values are in the URL in the invariant culture.                      *@
+@namespace Platformus.Core.Admin.Components
+@typeparam TValue
+@implements IFilterField
+@using System.Globalization
+
+<div class="mb-3">
+  <label class="form-label" for="@FilteringPropertyPath">@Label</label>
+  <Select TValue="TValue" Id="@FilteringPropertyPath" @ref="this.select" @bind-Value="Value">
+    @ChildContent
+  </Select>
+</div>
+
+@code {
+  private Select<TValue>? select;
+  private string? selectedText;
+
+  /// <summary>Filter the field belongs to.</summary>
+  [CascadingParameter(Name = "Parent")] public Filter Parent { get; set; } = default!;
+
+  /// <summary>Label of the field (it's also shown in the active filters).</summary>
+  [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+  /// <summary>Property path the items are filtered by (e.g. "name").</summary>
+  [Parameter, EditorRequired] public string FilteringPropertyPath { get; set; } = string.Empty;
+
+  /// <summary>Options (see SelectOption).</summary>
+  [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+  // The text of the selected option, not the value (e.g. the name of a role, not its ID).
+  public string? DisplayValue => this.Value is null ? null : this.selectedText ?? this.FormattedValue;
+
+  private TValue? Value { get; set; }
+  private string QueryParameterName => $"{this.FilteringPropertyPath}.equals";
+  private string? FormattedValue => this.Value is null ? null : Convert.ToString(this.Value, CultureInfo.InvariantCulture);
+
+  public IReadOnlyDictionary<string, string?> GetValues()
+  {
+    return new Dictionary<string, string?>
+    {
+      { this.QueryParameterName, this.FormattedValue }
+    };
+  }
+
+  public void ReadValues()
+  {
+    this.Value = this.ReadValue();
+    this.StateHasChanged();
+  }
+
+  public void Reset()
+  {
+    this.Value = default;
+    this.StateHasChanged();
+  }
+
+  protected override void OnInitialized()
+  {
+    this.Parent?.AddFilterField(this);
+    this.Value = this.ReadValue();
+  }
+
+  // The options are rendered by the page (and may be loaded later), so their text is taken from the select.
+  protected override void OnAfterRender(bool firstRender)
+  {
+    string? selectedText = this.select?.SelectedText;
+
+    if (selectedText != this.selectedText)
+    {
+      this.selectedText = selectedText;
+      this.Parent?.Refresh();
+    }
+  }
+
+  // A value that can't be converted (e.g. a typed one) is ignored.
+  private TValue? ReadValue()
+  {
+    string? value = this.Parent?.GetQueryValue(this.QueryParameterName);
+
+    return !string.IsNullOrEmpty(value) && BindConverter.TryConvertTo(value, CultureInfo.InvariantCulture, out TValue? result) ? result : default;
+  }
+}

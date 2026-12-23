@@ -1,0 +1,11 @@
+﻿@model IEnumerable<App.PostViewModel>
+
+<form action="/search">
+  <input type="search" name="query" value="@Context.Request.Query["query"]" minlength="3" required>
+  <button type="submit">Search</button>
+</form>
+
+@foreach (App.PostViewModel post in Model)
+{
+  <p><a href="@post.Url">@post.Title</a></p>
+}

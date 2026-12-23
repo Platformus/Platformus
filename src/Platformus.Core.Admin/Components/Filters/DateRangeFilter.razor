@@ -1,0 +1,100 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A filter field by a date range (from and to). *@
+@namespace Platformus.Core.Admin.Components
+@implements IFilterField
+@using System.Globalization
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+<div class="mb-3">
+  <label class="form-label" for="@FilteringPropertyPath">@Label</label>
+  <div class="d-flex align-items-center gap-2">
+    <DateSelector Id="@FilteringPropertyPath" Value="@FromValue?.ToDateTime(TimeOnly.MinValue)" ValueChanged="OnFromValueChange" />
+    <span class="text-body-secondary">–</span>
+    <DateSelector Value="@ToValue?.ToDateTime(TimeOnly.MinValue)" ValueChanged="OnToValueChange" />
+  </div>
+</div>
+
+@code {
+  /// <summary>Filter the field belongs to.</summary>
+  [CascadingParameter(Name = "Parent")] public Filter Parent { get; set; } = default!;
+
+  /// <summary>Label of the field (it's also shown in the active filters).</summary>
+  [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+  /// <summary>Property path the items are filtered by (e.g. "name").</summary>
+  [Parameter, EditorRequired] public string FilteringPropertyPath { get; set; } = string.Empty;
+
+  public string? DisplayValue => this.FromValue == null && this.ToValue == null ? null : $"{this.FromValue?.ToString("d")} – {this.ToValue?.ToString("d")}".Trim();
+
+  private DateOnly? FromValue { get; set; }
+  private DateOnly? ToValue { get; set; }
+  private string FromQueryParameterName => $"{this.FilteringPropertyPath}.from";
+  private string ToQueryParameterName => $"{this.FilteringPropertyPath}.to";
+
+  private const string DateFormat = "yyyy-MM-dd";
+
+  public IReadOnlyDictionary<string, string?> GetValues()
+  {
+    DateOnly? from = FromValue;
+    DateOnly? to = ToValue;
+
+    // The dates entered in the reverse order are swapped.
+    if (from.HasValue && to.HasValue && from.Value > to.Value)
+    {
+      (from, to) = (to, from);
+    }
+
+    return new Dictionary<string, string?>
+    {
+      { this.FromQueryParameterName, from?.ToString(DateFormat, CultureInfo.InvariantCulture) },
+      { this.ToQueryParameterName, to?.ToString(DateFormat, CultureInfo.InvariantCulture) }
+    };
+  }
+
+  public void ReadValues()
+  {
+    this.ReadDates();
+    this.StateHasChanged();
+  }
+
+  public void Reset()
+  {
+    this.FromValue = null;
+    this.ToValue = null;
+    StateHasChanged();
+  }
+
+  protected override void OnInitialized()
+  {
+    this.Parent?.AddFilterField(this);
+    this.ReadDates();
+  }
+
+  private void OnFromValueChange(DateTime? value)
+  {
+    this.FromValue = ToDate(value);
+  }
+
+  private void OnToValueChange(DateTime? value)
+  {
+    this.ToValue = ToDate(value);
+  }
+
+  private void ReadDates()
+  {
+    this.FromValue = ParseDate(this.Parent?.GetQueryValue(this.FromQueryParameterName));
+    this.ToValue = ParseDate(this.Parent?.GetQueryValue(this.ToQueryParameterName));
+  }
+
+  private static DateOnly? ToDate(DateTime? value)
+  {
+    return value == null ? null : DateOnly.FromDateTime(value.Value);
+  }
+
+  private static DateOnly? ParseDate(string? value)
+  {
+    return DateOnly.TryParseExact(value, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date) ? date : null;
+  }
+}

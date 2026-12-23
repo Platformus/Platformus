@@ -1,0 +1,276 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize]
+@page "/objects/{classSlug}/{id:int}"
+@using System.Security.Claims
+@using System.Text.Json
+@inject IApiClient1K<int, Class, ClassFilter> ClassApiClient
+@inject ObjectApiClient ObjectApiClient
+@inject FileApiClient FileApiClient
+@inject ICultureCache CultureCache
+@inject WebsiteUrlBuilder WebsiteUrlBuilder
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+@* The access is known once the class is loaded. *@
+<AccessGuard IsAllowed="@(!IsLoaded || CanView)">
+  <PageTitle>@Class?.Name</PageTitle>
+
+  <Breadcrumb Items="BreadcrumbItems" />
+  <Heading Text="@Class?.Name">
+    <ContextActions>
+      @* The website shows a draft only by the URL with the token of its preview. *@
+      @if (WebsiteUrl != null)
+      {
+        <ActionButton Icon="box-arrow-up-right" Text="@ContentLocalizer["Objects.OpenOnWebsite"]" Url="@WebsiteUrl" IsExternal="true" />
+      }
+      @if (CanManage && Object != null)
+      {
+        @if (Object.IsPublished)
+        {
+          <ActionButton Icon="eye-slash" Text="@ContentLocalizer["Objects.Unpublish"]" OnClick="() => SetIsPublishedAsync(false)" />
+        }
+        else
+        {
+          <ActionButton Icon="eye" Text="@ContentLocalizer["Objects.Publish"]" OnClick="() => SetIsPublishedAsync(true)" />
+        }
+        @* A singleton class can't have another object. *@
+        @if (Class?.IsSingleton != true)
+        {
+          <ActionButton Icon="copy" Text="@ContentLocalizer["Objects.Duplicate"]" OnClick="DuplicateAsync" />
+        }
+        <EditActionButton Url="@($"/objects/{ClassSlug}/{Id}/edit")" />
+        <DeleteActionButton OnClick="@(() => DeleteAsync(() => ObjectApiClient.DeleteAsync(ClassSlug!, Id), $"/objects/{ClassSlug}"))" />
+      }
+    </ContextActions>
+  </Heading>
+  <LoadingContent IsLoaded="IsLoaded">
+    @if (Object != null && Class != null)
+    {
+      <dl>
+        @* Each value is shown by the viewer of its member type. *@
+        @foreach (Member member in Class.Members!)
+        {
+          Type? viewerType = MemberValueViewerBase.GetViewerType(Shared.MemberTypes.Get(member.MemberTypeId)?.ViewerId);
+
+          if (viewerType != null)
+          {
+            <DynamicComponent Type="viewerType" Parameters="GetViewerParameters(member)" />
+          }
+        }
+        <dt>
+          @ContentLocalizer["Objects.Status"]
+        </dt>
+        <dd>
+          <PublicationStatusBadge IsPublished="@Object.IsPublished" />
+        </dd>
+        <dt>
+          @ContentLocalizer["Objects.Created"]
+        </dt>
+        <dd>
+          @Object.Created?.ToShortDateAndTimeString()
+        </dd>
+        <dt>
+          @ContentLocalizer["Objects.Modified"]
+        </dt>
+        <dd>
+          @Object.Modified?.ToShortDateAndTimeString()
+        </dd>
+        @* The objects relating to this one are shown by the links to their lists (e.g. the posts of a category). *@
+        @if (ReverseRelations.Count != 0)
+        {
+          <dt>
+            @ContentLocalizer["Objects.RelatedObjects"]
+          </dt>
+          @foreach (ReverseRelation reverseRelation in ReverseRelations)
+          {
+            <dd>
+              <a href="@NavigationManager.ToAdminUrl(reverseRelation.GetListUrl(Id))">@reverseRelation.Text</a>
+            </dd>
+          }
+        }
+      </dl>
+    }
+  </LoadingContent>
+
+  <ConfirmDialog @ref="Dialog" />
+</AccessGuard>
+
+@code {
+  /// <summary>Slug of the class of the object (e.g. "news-article").</summary>
+  [Parameter] public string? ClassSlug { get; set; }
+
+  /// <summary>ID of the object.</summary>
+  [Parameter] public int Id { get; set; }
+
+  private Class? Class { get; set; }
+
+  // The access to the object depends on the permissions of its class (see ClaimsPrincipalExtensions), so it's checked
+  // after it's loaded.
+  private bool CanView { get; set; } = true;
+  private bool CanManage { get; set; }
+  private ObjectData? Object { get; set; }
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  // The classes and the titles of the related objects by the relation member IDs.
+  private Dictionary<int, (Class Class, Dictionary<int, string> Titles)> RelatedObjects { get; set; } = [];
+
+  // The files of the images and files in their order (with the alternative texts) by the member IDs.
+  private Dictionary<int, List<Core.Api.Dto.File>> Files { get; set; } = [];
+
+  // The relations of the other objects to this one (e.g. the posts of a category), shown as links to their lists.
+  private List<ReverseRelation> ReverseRelations { get; set; } = [];
+
+  // The URL of the page of the object on the website (in the default culture, with the token of the preview if it isn't
+  // published), or null if it has none.
+  private string? WebsiteUrl { get; set; }
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [];
+    this.Class = (await this.ClassApiClient.GetAllAsync(
+      new ClassFilter { Slug = new StringFilter { Equals = this.ClassSlug } },
+      sort: "id",
+      inclusions: [new InclusionBuilder<Class>().Add(c => c.Members).Build()],
+      cancellationToken: cancellationToken
+    ))?.FirstOrDefault();
+
+    if (this.Class != null)
+    {
+      ClaimsPrincipal user = await this.GetUserAsync();
+
+      this.CanView = user.CanViewObjects(this.Class.Code);
+      this.CanManage = user.CanManageObjects(this.Class.Code);
+    }
+
+    this.Object = this.Class == null || !this.CanView ? null : await this.ObjectApiClient.GetByIdAsync(this.ClassSlug!, this.Id, cancellationToken: cancellationToken);
+
+    // The object that can't be viewed isn't loaded, the access guard shows that instead.
+    if (this.Class == null || this.CanView && this.Object == null)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    // The object is under the group of the class (e.g. "Studio / FAQ / [Question]"). A singleton class has no list,
+    // so it's named by the name of the class without a link.
+    if (!string.IsNullOrWhiteSpace(this.Class?.Group))
+      this.BreadcrumbItems.Add(new BreadcrumbItem { Text = this.Class.Group });
+
+    this.BreadcrumbItems.Add(
+      this.Class?.IsSingleton == true
+        ? new BreadcrumbItem { Text = this.Class.Name }
+        : new BreadcrumbItem { Url = $"/objects/{this.ClassSlug}", Text = this.Class?.PluralName }
+    );
+
+    await this.LoadWebsiteUrlAsync(cancellationToken);
+
+    await this.LoadRelatedObjectsAsync(cancellationToken);
+    await this.LoadFilesAsync(cancellationToken);
+    this.ReverseRelations = this.Class == null ? [] : await this.ObjectApiClient.GetReverseRelationsAsync(this.Class, cancellationToken);
+  }
+
+  // The page is reloaded, as the last change time changes too.
+  private async Task SetIsPublishedAsync(bool isPublished)
+  {
+    if (await this.ObjectApiClient.SetIsPublishedAsync(this.ClassSlug!, this.Id, isPublished))
+      await this.ReloadAsync();
+  }
+
+  // The copy is a draft, so it's opened to be checked (and changed) before it's published.
+  private async Task DuplicateAsync()
+  {
+    ApiResult<ObjectData> result = await this.ObjectApiClient.DuplicateAsync(this.Class!, this.Id);
+
+    if (!result.IsSucceeded || result.Value == null) return;
+
+    this.ToastService.Notify(new ToastMessage { Type = ToastType.Success, Title = this.ContentLocalizer["Objects.Duplicate"], Message = this.ContentLocalizer["Objects.Duplicated"] });
+    this.NavigationManager.NavigateToAdmin($"/objects/{this.ClassSlug}/{result.Value.Id}");
+  }
+
+  // The parameters of the viewer of the value of the member (see MemberValueViewerBase).
+  private Dictionary<string, object?> GetViewerParameters(Member member)
+  {
+    (Class Class, Dictionary<int, string> Titles)? relatedObjects = this.RelatedObjects.TryGetValue(member.Id, out (Class Class, Dictionary<int, string> Titles) value) ? value : null;
+
+    return new Dictionary<string, object?> {
+      [nameof(MemberValueViewerBase.Member)] = member,
+      [nameof(MemberValueViewerBase.Object)] = this.Object,
+      [nameof(MemberValueViewerBase.Files)] = this.Files.GetValueOrDefault(member.Id) ?? [],
+      [nameof(MemberValueViewerBase.RelatedClass)] = relatedObjects?.Class,
+      [nameof(MemberValueViewerBase.RelatedTitles)] = relatedObjects?.Titles ?? []
+    };
+  }
+
+  private async Task LoadRelatedObjectsAsync(CancellationToken cancellationToken)
+  {
+    this.RelatedObjects = [];
+
+    if (this.Object == null) return;
+
+    foreach (Member member in this.Class!.Members!.Where(m => Shared.MemberTypes.IsRelation(m.MemberTypeId)))
+    {
+      Class? relatedClass = await this.ObjectApiClient.GetRelatedClassAsync(member, cancellationToken);
+
+      if (relatedClass != null)
+        this.RelatedObjects[member.Id] = (relatedClass, await this.ObjectApiClient.GetTitlesAsync(relatedClass, this.Object.GetRelatedObjectIds(member), cancellationToken: cancellationToken));
+    }
+  }
+
+  // The website shows a draft by the URL with the token of its preview, the token is given only to the ones who manage
+  // the objects.
+  private async Task LoadWebsiteUrlAsync(CancellationToken cancellationToken)
+  {
+    string? cultureId = (await this.CultureCache.GetCulturesAsync()).FirstOrDefault(c => c.IsDefault)?.Id;
+
+    this.WebsiteUrl = this.Object == null ? null : this.WebsiteUrlBuilder.Build(this.Class!, this.Object, cultureId);
+
+    if (this.WebsiteUrl == null || this.Object!.IsPublished)
+      return;
+
+    string? previewToken = this.CanManage ? await this.ObjectApiClient.GetPreviewTokenAsync(this.ClassSlug!, this.Id, cancellationToken) : null;
+
+    this.WebsiteUrl = previewToken == null ? null : this.WebsiteUrlBuilder.Build(this.Class!, this.Object, cultureId, previewToken);
+  }
+
+  // The values of the objects have the files without all their data, so they are loaded by a single request (with the
+  // alternative texts).
+  private async Task LoadFilesAsync(CancellationToken cancellationToken)
+  {
+    this.Files = [];
+
+    ObjectData? @object = this.Object;
+
+    if (@object == null) return;
+
+    Dictionary<int, List<string>> fileIds = this.Class!.Members!
+      .Where(m => Shared.MemberTypes.IsFile(m.MemberTypeId))
+      .ToDictionary(m => m.Id, m => @object.TryGetValue(m.Code!.ToCamelCase(), out JsonElement value) ? GetFileIds(value) : []);
+
+    List<string> allFileIds = fileIds.Values.SelectMany(ids => ids).Distinct().ToList();
+
+    if (allFileIds.Count == 0) return;
+
+    Dictionary<string, Core.Api.Dto.File> files = (await this.FileApiClient.GetAllAsync(
+      new FileFilter { Id = new StringFilter { In = allFileIds } },
+      sort: "id",
+      limit: allFileIds.Count,
+      inclusions: [new Inclusion<Core.Api.Dto.File>(f => f.LocalizedFiles)],
+      cancellationToken: cancellationToken
+    ) ?? Enumerable.Empty<Core.Api.Dto.File>()).ToDictionary(f => f.Id);
+
+    this.Files = fileIds.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Where(files.ContainsKey).Select(id => files[id]).ToList());
+  }
+
+  // The IDs of the files of a value of the object: a file or a list of them.
+  private static List<string> GetFileIds(JsonElement value)
+  {
+    IEnumerable<JsonElement> items = value.ValueKind == JsonValueKind.Array ? value.EnumerateArray() : [value];
+
+    return items
+      .Where(i => i.ValueKind == JsonValueKind.Object && i.TryGetProperty("id", out JsonElement id) && id.ValueKind == JsonValueKind.String)
+      .Select(i => i.GetProperty("id").GetString()!)
+      .ToList();
+  }
+}

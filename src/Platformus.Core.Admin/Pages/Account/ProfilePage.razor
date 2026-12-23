@@ -1,0 +1,58 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize]
+@page "/profile"
+@inject ProfileApiClient ProfileApiClient
+
+<PageTitle>@CoreLocalizer["Profile"]</PageTitle>
+
+<Heading Text="@CoreLocalizer["Profile"]">
+  <ContextActions>
+    @* Only the users who log in with an email and password can change them. *@
+    @if (!string.IsNullOrEmpty(Profile?.Email))
+    {
+      <ActionButton Icon="envelope-fill" Text="@CoreLocalizer["Profile.ChangeEmail"]" Url="/profile/email" />
+      <ActionButton Icon="key-fill" Text="@CoreLocalizer["Profile.ChangePassword"]" Url="/profile/password" />
+    }
+    <EditActionButton Url="/profile/edit" />
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  @if (this.Profile != null)
+  {
+    <dl>
+      <dt>
+        @CoreLocalizer["Users.FullName"]
+      </dt>
+      <dd>
+        @Profile.Name
+      </dd>
+      @if (Profile.Email != null)
+      {
+        <dt>
+          @CoreLocalizer["Email"]
+        </dt>
+        <dd>
+          @Profile.Email
+        </dd>
+      }
+      <dt>
+        @CoreLocalizer["Users.Registered"]
+      </dt>
+      <dd>
+        @Profile.Created.ToShortDateAndTimeString()
+      </dd>
+    </dl>
+  }
+</LoadingContent>
+
+@code {
+  private Profile? Profile { get; set; }
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.Profile = await this.ProfileApiClient.GetAsync(cancellationToken);
+  }
+}

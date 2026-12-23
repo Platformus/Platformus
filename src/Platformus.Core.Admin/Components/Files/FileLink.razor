@@ -1,0 +1,16 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The link to a file with its type icon and size. *@
+@namespace Platformus.Core.Admin.Components
+<span class="d-inline-flex align-items-center gap-2 mw-100">
+  <i class="bi @File.GetIcon() fs-4 text-body-tertiary"></i>
+  <a class="text-break" href="@File.Url" target="_blank">@File.Name</a>
+  <PrivateFileIcon File="File" />
+  <span class="small text-nowrap text-body-tertiary">@File.GetFormattedSize()</span>
+</span>
+
+@code {
+  /// <summary>File.</summary>
+  [Parameter, EditorRequired] public File File { get; set; } = default!;
+}

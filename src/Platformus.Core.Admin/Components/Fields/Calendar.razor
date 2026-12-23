@@ -1,0 +1,166 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A calendar to select a date: the six weeks around the month (the days of the adjacent months are dimmed), the     *@
+@* arrows change the month, and the title opens the years and then the months of the selected one. The names and the *@
+@* first day of the week are of the current culture (the names are capitalized, as some are in lower case).          *@
+@namespace Platformus.Core.Admin.Components
+@using System.Globalization
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+<div class="calendar">
+  <div class="d-flex align-items-center justify-content-between mb-2">
+    <button type="button" class="calendar-button calendar-arrow btn btn-sm p-0 rounded-circle" aria-label="@CoreLocalizer["Calendar.Previous"]" @onclick="() => OnArrowClick(-1)"><i class="bi bi-chevron-left"></i></button>
+    <button type="button" class="calendar-button btn btn-sm fw-medium" @onclick="OnTitleClick">@Title</button>
+    <button type="button" class="calendar-button calendar-arrow btn btn-sm p-0 rounded-circle" aria-label="@CoreLocalizer["Calendar.Next"]" @onclick="() => OnArrowClick(1)"><i class="bi bi-chevron-right"></i></button>
+  </div>
+  @if (this.view == CalendarView.Days)
+  {
+    <div class="calendar-grid">
+      @for (int i = 0; i < DaysInWeek; i++)
+      {
+        <div class="calendar-day-of-week small text-center text-body-secondary">@Culture.DateTimeFormat.ShortestDayNames[((int)Culture.DateTimeFormat.FirstDayOfWeek + i) % DaysInWeek].ToPascalCase()</div>
+      }
+      @for (int i = 0; i < DaysInWeek * WeekCount; i++)
+      {
+        DateOnly date = this.FirstShownDate.AddDays(i);
+        bool isSelected = date == Value;
+
+        @* The days of the adjacent months are dimmed, unless they are selected. *@
+        <button type="button" class="calendar-day @(date == Today ? "calendar-today" : null) btn btn-sm @(isSelected ? "active" : null) p-0 @(!isSelected && date.Month != this.month.Month ? "text-body-tertiary" : null) rounded-circle" @onclick="() => OnDateClick(date)">@date.Day</button>
+      }
+    </div>
+  }
+  else if (this.view == CalendarView.Months)
+  {
+    <div class="calendar-grid calendar-grid-wide">
+      @for (int monthNumber = 1; monthNumber <= 12; monthNumber++)
+      {
+        int number = monthNumber;
+
+        <button type="button" class="calendar-item @(Today.Year == this.month.Year && Today.Month == number ? "calendar-today" : null) btn btn-sm @(Value?.Year == this.month.Year && Value?.Month == number ? "active" : null) py-2" @onclick="() => OnMonthClick(number)">@Culture.DateTimeFormat.MonthNames[number - 1].ToPascalCase()</button>
+      }
+    </div>
+  }
+  else
+  {
+    <div class="calendar-grid calendar-grid-wide">
+      @for (int i = 0; i < YearCount; i++)
+      {
+        int year = this.FirstShownYear + i;
+        bool isSelected = Value?.Year == year;
+
+        @* The years of the adjacent decades are dimmed, the same way as the days of the adjacent months. *@
+        <button type="button" class="calendar-item @(Today.Year == year ? "calendar-today" : null) btn btn-sm @(isSelected ? "active" : null) py-2 @(!isSelected && i >= 10 ? "text-body-tertiary" : null)" disabled="@(year < DateOnly.MinValue.Year || year > DateOnly.MaxValue.Year)" @onclick="() => OnYearClick(year)">@year</button>
+      }
+    </div>
+  }
+</div>
+
+@code {
+  private const int DaysInWeek = 7;
+
+  // The weeks are always six, so the calendar has the same height for every month.
+  private const int WeekCount = 6;
+
+  // A decade and the first years of the next one, so the years fill four rows of three.
+  private const int YearCount = 12;
+
+  private CalendarView view = CalendarView.Days;
+
+  // The first day of the shown month (in the months view, its year is shown).
+  private DateOnly month;
+  private DateOnly? shownValue;
+
+  /// <summary>Selected date. It's changed by the calendar, so it's bound (<c>@bind-Value</c>).</summary>
+  [Parameter] public DateOnly? Value { get; set; }
+
+  /// <summary>Fires when a date is selected.</summary>
+  [Parameter] public EventCallback<DateOnly?> ValueChanged { get; set; }
+
+  private string Title => this.view switch {
+    CalendarView.Days => $"{Culture.DateTimeFormat.MonthNames[this.month.Month - 1].ToPascalCase()} {this.month.Year}",
+    CalendarView.Months => this.month.Year.ToString(Culture),
+    _ => $"{this.FirstShownYear}–{this.FirstShownYear + YearCount - 1}"
+  };
+
+  // The weeks start on the first day of the culture, so the first one has the last days of the previous month.
+  private DateOnly FirstShownDate => this.month.AddDays(-(((int)this.month.DayOfWeek - (int)Culture.DateTimeFormat.FirstDayOfWeek + DaysInWeek) % DaysInWeek));
+
+  private int FirstShownYear => this.month.Year / 10 * 10;
+  private static CultureInfo Culture => CultureInfo.CurrentCulture;
+  private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+
+  /// <summary>
+  /// Shows the days of the month of the selected date (or of the current one), e.g. when the calendar is opened again.
+  /// </summary>
+  public void Reset()
+  {
+    this.view = CalendarView.Days;
+    this.month = GetMonth(this.Value ?? Today);
+    this.StateHasChanged();
+  }
+
+  protected override void OnParametersSet()
+  {
+    // The month of a date set from outside (or of the current one at first) is shown.
+    if (this.month == default || this.Value != this.shownValue)
+      this.month = GetMonth(this.Value ?? Today);
+
+    this.shownValue = this.Value;
+  }
+
+  // Moves by a month, a year, or a decade, depending on the view (the dates out of the supported range are skipped).
+  private void OnArrowClick(int direction)
+  {
+    int monthCount = this.view switch {
+      CalendarView.Days => direction,
+      CalendarView.Months => direction * 12,
+      _ => direction * 120
+    };
+
+    // The months are counted from the start of the era, so the range is checked before the date is created.
+    int monthIndex = this.month.Year * 12 + this.month.Month - 1 + monthCount;
+
+    if (monthIndex < DateOnly.MinValue.Year * 12 || monthIndex > DateOnly.MaxValue.Year * 12 + 11) return;
+
+    this.month = new DateOnly(monthIndex / 12, monthIndex % 12 + 1, 1);
+  }
+
+  // The title of the days and of the months opens the years, the one of the years returns to the days.
+  private void OnTitleClick()
+  {
+    this.view = this.view == CalendarView.Years ? CalendarView.Days : CalendarView.Years;
+  }
+
+  private async Task OnDateClick(DateOnly date)
+  {
+    this.month = GetMonth(date);
+    this.shownValue = date;
+    await this.ValueChanged.InvokeAsync(date);
+  }
+
+  private void OnMonthClick(int monthNumber)
+  {
+    this.month = new DateOnly(this.month.Year, monthNumber, 1);
+    this.view = CalendarView.Days;
+  }
+
+  private void OnYearClick(int year)
+  {
+    this.month = new DateOnly(year, this.month.Month, 1);
+    this.view = CalendarView.Months;
+  }
+
+  private static DateOnly GetMonth(DateOnly date)
+  {
+    return new DateOnly(date.Year, date.Month, 1);
+  }
+
+  private enum CalendarView
+  {
+    Days,
+    Months,
+    Years
+  }
+}

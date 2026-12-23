@@ -1,0 +1,225 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits ListPageBase<string, File, FileFilter>
+@attribute [Authorize(Policy = Shared.Permissions.FilesView)]
+@page "/file-manager"
+@inject FileApiClient FileApiClient
+@inject ILocalStorageService LocalStorageService
+@inject IJSRuntime JSRuntime
+
+<PageTitle>@Title</PageTitle>
+
+@* The folders above the opened one lead up the tree, the opened folder itself is the heading. *@
+@if (CurrentFolder != null)
+{
+  <Breadcrumb Items="BreadcrumbItems" />
+}
+<Heading Text="@Title">
+  <ContextActions>
+    <SegmentedControl TValue="bool" Value="IsGridView" ValueChanged="SetViewAsync" Label="@CoreLocalizer["Files.View"]">
+      <SegmentedControlOption Value="true" Text="@CoreLocalizer["Files.GridView"]" Icon="grid-3x3-gap" />
+      <SegmentedControlOption Value="false" Text="@CoreLocalizer["Files.TableView"]" Icon="list-ul" />
+    </SegmentedControl>
+    <AuthorizeView Policy="@Shared.Permissions.FilesManage" Context="authorization">
+      <ActionButton Icon="folder-plus" Text="@CoreLocalizer["Files.CreateFolder"]" OnClick="() => fileEditPanel.ShowAsync(null, CurrentFolder)" />
+      <FileUploadButton IsMultiple="true" OnUpload="OnUpload" />
+    </AuthorizeView>
+  </ContextActions>
+</Heading>
+<Filter SearchPropertyPath="name" SearchLabel="@CoreLocalizer["Files.Filename"]">
+  <NumberRangeFilter Label="@CoreLocalizer["Files.Size.Kb"]" FilteringPropertyPath="size" Multiplier="1024" />
+  <DateRangeFilter Label="@CoreLocalizer["Files.Uploaded"]" FilteringPropertyPath="created" />
+</Filter>
+<LoadingContent IsLoaded="IsLoaded">
+  @if (IsGridView)
+  {
+    if (Files != null)
+    {
+      if (!Files.Any())
+      {
+        <NothingFound />
+      }
+
+      <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-xl-6 g-3 mb-3">
+        @foreach (File file in Files)
+        {
+          <div class="col">
+            <FileCard File="file" Url="@(file.IsFolder ? GetFolderUrl(file.Id) : file.Url)" IsExternal="!file.IsFolder">
+              <Actions>
+                <AuthorizeView Policy="@Shared.Permissions.FilesManage" Context="authorization">
+                  <Buttons Size="ButtonSize.Small">
+                    <EditActionButton Text="@CoreLocalizer["Edit"]" Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => fileEditPanel.ShowAsync(file)" />
+                    <DeleteActionButton Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => DeleteAsync(file)" />
+                  </Buttons>
+                </AuthorizeView>
+              </Actions>
+            </FileCard>
+          </div>
+        }
+      </div>
+      @if (Files.TotalCount > 0)
+      {
+        <Pagination ActivePageNumber="Files.ActivePageNumber" TotalPages="Files.TotalPages" OnPageChange="OnPageChange" />
+      }
+    }
+  }
+  else
+  {
+    <Table TItem="File" Items="Files" Sort="@DefaultSort" OnRowClick="OnRowClick">
+      <TableColumns>
+        <TableColumn Title="">
+          <CellTemplate>
+            @if (context.IsFolder)
+            {
+              <i class="bi bi-folder-fill fs-4 text-warning"></i>
+            }
+            else if (context.IsImage())
+            {
+              <img class="rounded object-fit-cover" src="@context.GetImageUrl(64, 64)" alt="" loading="lazy" style="width: 2rem; height: 2rem;" />
+            }
+            else
+            {
+              <i class="bi @context.GetIcon() fs-4 text-body-tertiary"></i>
+            }
+          </CellTemplate>
+        </TableColumn>
+        <TableColumn Title="@CoreLocalizer["Files.Filename"]" SortingPropertyPath="name">
+          <CellTemplate>
+            <PrivateFileIcon File="context" /> @context.Name
+          </CellTemplate>
+        </TableColumn>
+        <TableColumn Title="@CoreLocalizer["Type"]" SortingPropertyPath="contenttype">
+          <CellTemplate>
+            <span class="text-body-secondary">@(context.IsFolder ? CoreLocalizer["Files.Folder"] : context.ContentType)</span>
+          </CellTemplate>
+        </TableColumn>
+        <TableColumn Title="@CoreLocalizer["Files.Size"]" SortingPropertyPath="size">
+          <CellTemplate>
+            @(context.IsFolder ? null : context.GetFormattedSize())
+          </CellTemplate>
+        </TableColumn>
+        <TableColumn Title="@CoreLocalizer["Files.Uploaded"]" SortingPropertyPath="created">
+          <CellTemplate>
+            @context.Created.ToShortDateAndTimeString()
+          </CellTemplate>
+        </TableColumn>
+        <ButtonsTableColumn>
+          <AuthorizeView Policy="@Shared.Permissions.FilesManage" Context="authorization">
+            <EditActionButton Text="@CoreLocalizer["Edit"]" Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => fileEditPanel.ShowAsync(context)" />
+            <DeleteActionButton Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => DeleteAsync(context)" />
+          </AuthorizeView>
+        </ButtonsTableColumn>
+      </TableColumns>
+    </Table>
+  }
+</LoadingContent>
+
+<FileEditPanel @ref="fileEditPanel" OnSaved="() => ReloadAsync()" />
+
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  private const string ViewKey = "fileManagerView";
+  private const string DefaultSort = "-created";
+  private const int DefaultLimit = 24;
+  private const int MaxUploadedFiles = 20;
+
+  /// <summary>ID of the opened folder (the top level is opened if it's not specified).</summary>
+  [Parameter, SupplyParameterFromQuery] public string? Folder { get; set; }
+
+  private IPagedEnumerable<File>? Files { get; set; }
+  private File? CurrentFolder { get; set; }
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  // The opened folder or the top level.
+  private string Title => this.CurrentFolder?.Name ?? this.CoreLocalizer["Files"];
+  private bool IsGridView { get; set; } = true;
+
+  private FileEditPanel fileEditPanel = default!;
+
+  protected override async Task OnInitializedAsync()
+  {
+    // The view is restored before the files are loaded (they are loaded right after this method).
+    this.IsGridView = await this.LocalStorageService.GetAsync(ViewKey) != "table";
+    await base.OnInitializedAsync();
+  }
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    FileFilter filter = this.FilterMapper.Map<FileFilter>();
+
+    // Only the files and the folders of the opened folder are shown (the search is done in it too).
+    filter.ParentId = this.Folder == null ? new StringFilter { IsNull = true } : new StringFilter { Equals = this.Folder };
+
+    // The hidden folder of the temporary files (the files uploaded by the forms that aren't saved yet) isn't shown.
+    if (this.Folder == null)
+    {
+      filter.Name ??= new StringFilter();
+      filter.Name.NotEquals = FileSelector.TempFolderName;
+    }
+
+    this.CurrentFolder = this.Folder == null ? null : await this.ApiClient.GetByIdAsync(this.Folder, cancellationToken: cancellationToken);
+
+    if (this.Folder != null && this.CurrentFolder?.IsFolder != true)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    await this.LoadBreadcrumbItemsAsync(cancellationToken);
+
+    // The folders are always shown before the files.
+    this.Files = await this.ApiClient.GetAllAsync(filter, $"-isfolder,{this.Sort ?? DefaultSort}", this.Offset, this.Limit ?? DefaultLimit, cancellationToken: cancellationToken);
+  }
+
+  // The top level and the folders above the opened one (the opened folder is the heading).
+  private async Task LoadBreadcrumbItemsAsync(CancellationToken cancellationToken)
+  {
+    IEnumerable<File> parentFolders = this.CurrentFolder == null ? [] : await this.FileApiClient.GetParentFoldersAsync(this.CurrentFolder, cancellationToken);
+
+    this.BreadcrumbItems = [
+      new BreadcrumbItem { Url = this.GetFolderUrl(null), Text = this.CoreLocalizer["Files"] },
+      ..parentFolders.Select(f => new BreadcrumbItem { Url = this.GetFolderUrl(f.Id), Text = f.Name })
+    ];
+  }
+
+  private async Task SetViewAsync(bool isGridView)
+  {
+    this.IsGridView = isGridView;
+    await this.LocalStorageService.SetAsync(ViewKey, isGridView ? "grid" : "table");
+  }
+
+  // The address of the folder (or of the top level), on its first page.
+  private string GetFolderUrl(string? folderId)
+  {
+    return this.NavigationManager.GetUriWithQueryParameters(new Dictionary<string, object?> { ["folder"] = folderId, ["offset"] = null });
+  }
+
+  private async Task OnUpload(InputFileChangeEventArgs e)
+  {
+    foreach (IBrowserFile file in e.GetMultipleFiles(MaxUploadedFiles))
+      await this.FileApiClient.PostAsync(new File { Parent = this.CurrentFolder }, file);
+
+    await this.ReloadAsync();
+  }
+
+  // A folder with the files or the other folders can't be deleted (the error is shown by the API error handler).
+  private Task DeleteAsync(File file)
+  {
+    return this.DeleteAsync(file.Id);
+  }
+
+  private async Task OnRowClick(File file)
+  {
+    if (file.IsFolder)
+      this.NavigationManager.NavigateToAdmin(this.GetFolderUrl(file.Id));
+
+    else await this.JSRuntime.InvokeVoidAsync("open", file.Url, "_blank");
+  }
+
+  private void OnPageChange(int pageNumber)
+  {
+    this.NavigationManager.NavigateTo(this.NavigationManager.GetUriWithQueryParameter("offset", (pageNumber - 1) * this.Files!.Limit));
+  }
+}

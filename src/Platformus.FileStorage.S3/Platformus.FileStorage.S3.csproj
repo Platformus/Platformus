@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Keeps the Platformus files in a bucket of Amazon S3 or a compatible service.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AWSSDK.S3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Platformus.Core.Domain.Services\Platformus.Core.Domain.Services.csproj" />
+  </ItemGroup>
+
+</Project>

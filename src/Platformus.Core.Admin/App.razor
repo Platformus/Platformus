@@ -1,0 +1,78 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inject IEnumerable<PlatformusAdminModule> Modules
+@inject IEnumerable<IStartupCheck> StartupChecks
+@inject NavigationManager NavigationManager
+<CascadingAuthenticationState>
+  @if (StartupCheckComponent != null)
+  {
+    @* The page of the startup check (e.g. the installation one) is shown in the main layout too, but outside *@
+    @* the router.                                                                                            *@
+    <LayoutView Layout="@typeof(MainLayout)">
+      <DynamicComponent Type="StartupCheckComponent" Parameters="StartupCheckComponentParameters" />
+    </LayoutView>
+  }
+  else if (IsChecked)
+  {
+    <Router AppAssembly="@typeof(App).Assembly" AdditionalAssemblies="@AdditionalAssemblies" NotFoundPage="typeof(NotFoundPage)">
+      <Found Context="routeData">
+        <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
+          <NotAuthorized Context="authenticationState">
+            @if (authenticationState.User.Identity?.IsAuthenticated == true)
+            {
+              <AccessDenied />
+            }
+            else
+            {
+              <LoginPage />
+            }
+          </NotAuthorized>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+      </Found>
+    </Router>
+  }
+  else
+  {
+    @* The startup checks (e.g. whether the app is installed) are running. *@
+    <LoadingSpinner />
+  }
+</CascadingAuthenticationState>
+
+@code {
+  private IEnumerable<Assembly>? AdditionalAssemblies { get; set; }
+  private bool IsChecked { get; set; }
+  private Type? StartupCheckComponent { get; set; }
+  private Dictionary<string, object> StartupCheckComponentParameters => new() { ["OnCompleted"] = EventCallback.Factory.Create(this, this.OnStartupCheckCompleted) };
+
+  protected override async Task OnInitializedAsync()
+  {
+    // The pages of the modules are in their assemblies, the ones of the core are in the assembly of the app.
+    this.AdditionalAssemblies = this.Modules.SelectMany(m => m.Assemblies).Distinct().Where(a => a != typeof(App).Assembly).ToList();
+    await this.RunStartupChecksAsync();
+  }
+
+  private async Task RunStartupChecksAsync()
+  {
+    this.StartupCheckComponent = null;
+
+    foreach (IStartupCheck startupCheck in this.StartupChecks)
+    {
+      this.StartupCheckComponent = await startupCheck.CheckAsync();
+
+      if (this.StartupCheckComponent != null) break;
+    }
+
+    this.IsChecked = true;
+  }
+
+  private async Task OnStartupCheckCompleted()
+  {
+    await this.RunStartupChecksAsync();
+
+    // All the checks have passed (e.g. the app is installed now), so the user logs in.
+    if (this.StartupCheckComponent == null)
+      this.NavigationManager.NavigateToAdmin("/login");
+  }
+}

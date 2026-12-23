@@ -1,0 +1,73 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ContentView)]
+@page "/forms/{formId:int}/fields/{fieldId:int}/field-options/{id:int}"
+@inject IApiClient1K<int, FieldOption, FieldOptionFilter> FieldOptionApiClient
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<PageTitle>@FieldOption?.Localized().Value</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@FieldOption?.Localized().Value">
+  <ContextActions>
+    <AuthorizeView Policy="@Shared.Permissions.ContentManage" Context="authorization">
+      <EditActionButton Url="@($"/forms/{FormId}/fields/{FieldId}/field-options/{Id}/edit")" />
+      <DeleteActionButton OnClick="@(() => DeleteAsync(FieldOptionApiClient, Id, "/forms"))" />
+    </AuthorizeView>
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  @if (FieldOption != null)
+  {
+    <dl>
+      <dt>
+        @CoreLocalizer["Value"]
+      </dt>
+      <dd>
+        @FieldOption.Localized().Value
+      </dd>
+    </dl>
+  }
+</LoadingContent>
+
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  /// <summary>ID of the form the field belongs to.</summary>
+  [Parameter] public int FormId { get; set; }
+
+  /// <summary>ID of the field the option belongs to.</summary>
+  [Parameter] public int FieldId { get; set; }
+
+  /// <summary>ID of the option.</summary>
+  [Parameter] public int Id { get; set; }
+
+  private FieldOption? FieldOption { get; set; }
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/forms", Text = this.ContentLocalizer["Forms"] }];
+    this.FieldOption = await this.FieldOptionApiClient.GetByIdAsync(
+      this.Id,
+      [
+        new InclusionBuilder<FieldOption>().Add(fo => fo.Field).ThenAdd(f => f!.Form).Build(),
+        new InclusionBuilder<FieldOption>().Add(fo => fo.Field).ThenAdd(f => f!.LocalizedFields).Build(),
+        new Inclusion<FieldOption>(fo => fo.LocalizedFieldOptions)
+      ],
+      cancellationToken: cancellationToken
+    );
+
+    // The option must belong to the field and the form in the address.
+    if (this.FieldOption?.Field?.Form == null || this.FieldOption.Field.Id != this.FieldId || this.FieldOption.Field.Form.Id != this.FormId)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/forms/{this.FormId}", Text = this.FieldOption.Field.Form.Name });
+    this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/forms/{this.FormId}/fields/{this.FieldId}", Text = this.FieldOption.Field.Localized().Name });
+  }
+}

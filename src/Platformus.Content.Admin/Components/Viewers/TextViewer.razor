@@ -1,0 +1,21 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits MemberValueViewerBase
+@attribute [MemberValueViewer(Shared.MemberValueViewers.Text)]
+@inject IStringLocalizer<Core.Admin.Resources.Core> CoreLocalizer
+
+@* The viewer of a value shown as a text (e.g. a title, a number, or a date). *@
+
+@{
+  string? text = Object.Format(Member, CoreLocalizer);
+}
+@if (!string.IsNullOrEmpty(text))
+{
+  <dt>
+    @Member.Name
+  </dt>
+  <dd>
+    @text
+  </dd>
+}

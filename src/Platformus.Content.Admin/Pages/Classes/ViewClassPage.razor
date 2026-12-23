@@ -1,0 +1,382 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.DataModelView)]
+@page "/classes/{id:int}"
+@inject IApiClient1K<int, Class, ClassFilter> ClassApiClient
+@inject IApiClient1K<int, Member, Filters.MemberFilter> MemberApiClient
+@inject IApiClient2K<int, string, ClassApiMethod, ClassApiMethodFilter> ClassApiMethodApiClient
+@inject NavNotifier NavNotifier
+@inject DataModelApiClient DataModelApiClient
+@inject IJSRuntime JSRuntime
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<PageTitle>@Class?.Name</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@Class?.Name">
+  <ContextActions>
+    <ActionButton Icon="upload" Text="@ContentLocalizer["Classes.Export"]" OnClick="ExportAsync" />
+    <AuthorizeView Policy="@Shared.Permissions.DataModelManage" Context="authorization">
+      <EditActionButton Url="@($"/classes/{Id}/edit")" />
+      <DeleteActionButton OnClick="@(() => DeleteAsync(ClassApiClient, Id, "/classes"))" />
+    </AuthorizeView>
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  @if (this.Class != null)
+  {
+    <dl>
+      <dt>
+        @ContentLocalizer["Classes.Objects"]
+      </dt>
+      <dd>
+        @ContentLocalizer[Class.IsSingleton ? "Classes.Objects.One" : "Classes.Objects.Many"]
+      </dd>
+      <dt>
+        @CoreLocalizer["Name"]
+      </dt>
+      <dd>
+        @Class.Name
+      </dd>
+      @if (!Class.IsSingleton)
+      {
+        <dt>
+          @ContentLocalizer["Classes.PluralName"]
+        </dt>
+        <dd>
+          @Class.PluralName
+        </dd>
+      }
+      <dt>
+        @CoreLocalizer["Code"]
+      </dt>
+      <dd>
+        @Class.Code
+      </dd>
+      <dt>
+        @ContentLocalizer["Classes.Slug"]
+      </dt>
+      <dd>
+        @Class.Slug
+      </dd>
+    </dl>
+    <Heading Level="2" Text="@ContentLocalizer["Classes.Menu"]" />
+    <dl>
+      <dt>
+        @ContentLocalizer["Classes.ShowInMenu"]
+      </dt>
+      <dd>
+        @CoreLocalizer.YesNo(Class.IsShownInMenu)
+      </dd>
+      @if (Class.IsShownInMenu)
+      {
+        <dt>
+          @ContentLocalizer["Classes.Icon"]
+        </dt>
+        <dd>
+          @if (string.IsNullOrWhiteSpace(Class.Icon))
+          {
+            @:—
+          }
+          else
+          {
+            <i class="bi bi-@Class.Icon.Trim() me-2"></i>@Class.Icon
+          }
+        </dd>
+        <dt>
+          @ContentLocalizer["Classes.Group"]
+        </dt>
+        <dd>
+          @(string.IsNullOrWhiteSpace(Class.Group) ? ContentLocalizer["Classes.Group.Placeholder"] : Class.Group)
+        </dd>
+        <dt>
+          @CoreLocalizer["Position"]
+        </dt>
+        <dd>
+          @(Class.Position?.ToString() ?? "—")
+        </dd>
+      }
+    </dl>
+
+    <Heading Level="2" Text="@ContentLocalizer["Members"]">
+      <ContextActions>
+        <AuthorizeView Policy="@Shared.Permissions.DataModelManage" Context="authorization">
+          <CreateActionButton Text="@ContentLocalizer["Members.CreateMember"]" Size="ButtonSize.Small" Url="@($"/classes/{Id}/members/create")" />
+        </AuthorizeView>
+      </ContextActions>
+    </Heading>
+    <CompactTable IsEmpty="!Class.Members!.Any()">
+      <TableHeader>
+        <th>&nbsp;</th>
+        <th>@CoreLocalizer["Name"]</th>
+        <th>@CoreLocalizer["Type"]</th>
+        <th>@ContentLocalizer["Members.Localizable"]</th>
+        <th>@ContentLocalizer["Members.Title"]</th>
+        <th>@ContentLocalizer["Members.ShownInTable"]</th>
+        <th>@ContentLocalizer["Members.Filterable"]</th>
+        <th>&nbsp;</th>
+      </TableHeader>
+      <TableBody>
+        <SortableTableBody TItem="Member" Items="Class.Members" OnReorder="OnMembersReorder" Context="member">
+          <tr role="button" @onclick="() => OnMemberRowClick(member)">
+            @* Dragging by the handle doesn't open the member. *@
+            <td @onclick:stopPropagation="true">
+              <AuthorizeView Policy="@Shared.Permissions.DataModelManage" Context="authorization">
+                <DragHandle />
+              </AuthorizeView>
+            </td>
+            <td>@member.Name</td>
+            <td>@ContentLocalizer[Shared.MemberTypes.Get(member.MemberTypeId)?.Name ?? member.MemberTypeId!]</td>
+            <td>@CoreLocalizer.YesNo(member.IsLocalizable)</td>
+            <td>@CoreLocalizer.YesNo(member.IsTitle)</td>
+            <td>@CoreLocalizer.YesNo(member.IsShownInList)</td>
+            <td>@CoreLocalizer.YesNo(member.IsFilterable)</td>
+            <ButtonsTableCell>
+              <AuthorizeView Policy="@Shared.Permissions.DataModelManage" Context="authorization">
+                <EditActionButton Size="ButtonSize.Small" IsIconOnly="true" Url="@($"/classes/{Id}/members/{member.Id}/edit")" />
+                <DeleteActionButton Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => DeleteAsync(MemberApiClient, member.Id)" />
+              </AuthorizeView>
+            </ButtonsTableCell>
+          </tr>
+        </SortableTableBody>
+      </TableBody>
+    </CompactTable>
+    <Heading Level="2" Text="@ContentLocalizer["Classes.Api"]" />
+    <Hint><code>/api/v1/objects/@Class.Slug</code></Hint>
+    @foreach (string method in Shared.ApiMethods.All)
+    {
+      ClassApiMethod? classApiMethod = Class.ApiMethods!.FirstOrDefault(am => am.Method == method);
+      ApiAccess access = GetApiAccess(method, classApiMethod);
+      string id = $"apiMethod{method[..1]}{method[1..].ToLowerInvariant()}";
+      bool isDisabled = !CanManage || PendingApiMethods.Contains(method);
+
+      @* The key changes after a failed request, so the fields are restored from the model. *@
+      <div class="d-flex align-items-start gap-3 mb-2" @key="(method, ApiMethodsVersion)">
+        @* The fixed widths align the fields of all the methods. *@
+        <label class="col-form-label col-form-label-sm py-1" style="width: 4rem;" for="@id">@method</label>
+        <div style="width: 12rem;">
+          <Select TValue="ApiAccess" Id="@id" IsClearable="false" IsCompact="true" Value="access" ValueChanged="value => OnApiAccessChange(method, value)" disabled="@isDisabled">
+            @foreach (ApiAccess option in Enum.GetValues<ApiAccess>())
+            {
+              <SelectOption Value="option" Text="@ContentLocalizer[$"Classes.ApiAccess.{option}"]" />
+            }
+          </Select>
+        </div>
+        @if (access == ApiAccess.Policy)
+        {
+          <div style="width: 16rem;">
+            <input class="form-control form-control-sm @(InvalidApiMethods.Contains(method) ? "is-invalid" : null)" placeholder="@ContentLocalizer["Classes.ApiPolicy"]" aria-label="@ContentLocalizer["Classes.ApiPolicy"]" value="@classApiMethod?.PolicyName" disabled="@isDisabled" @onchange="e => OnApiPolicyNameChange(method, e.Value as string)" />
+            @if (InvalidApiMethods.Contains(method))
+            {
+              <div class="invalid-feedback">@ContentLocalizer["Classes.ApiPolicyNotFound"]</div>
+            }
+          </div>
+        }
+      </div>
+    }
+    @* The fields above have the small bottom margin, so the hint is separated a bit more. *@
+    <Hint Class="mt-3">@ContentLocalizer["Classes.Api.Hint", Shared.Permissions.ContentViewOf(Class.Code!), Shared.Permissions.ContentManageOf(Class.Code!)]</Hint>
+  }
+</LoadingContent>
+
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  /// <summary>ID of the class.</summary>
+  [Parameter] public int Id { get; set; }
+
+  // Only the ones who can manage the data model change the API methods.
+  private bool CanManage { get; set; }
+  private Class? Class { get; set; }
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+  private HashSet<string> PendingApiMethods { get; } = [];
+  private HashSet<string> InvalidApiMethods { get; } = [];
+  // The methods switched to the policy access whose policy isn't entered yet (nothing is saved until it is).
+  private HashSet<string> PolicyDraftApiMethods { get; } = [];
+  private int ApiMethodsVersion { get; set; }
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/classes", Text = this.ContentLocalizer["Classes"] }];
+    this.CanManage = await this.IsAuthorizedAsync(Shared.Permissions.DataModelManage);
+    this.Class = await this.ClassApiClient.GetByIdAsync(
+      this.Id,
+      inclusions: [
+        new InclusionBuilder<Class>().Add(c => c.Members).Build(),
+        new InclusionBuilder<Class>().Add(c => c.ApiMethods).Build(),
+      ],
+      cancellationToken: cancellationToken
+    );
+
+    if (this.Class == null)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+  }
+
+  protected override async Task OnDeletedAsync()
+  {
+    await this.NavNotifier.NotifyChangedAsync();
+  }
+
+  // The file has the classes the relations of this one refer to too, so it can be imported on its own.
+  private async Task ExportAsync()
+  {
+    string? json = await this.DataModelApiClient.ExportAsync([this.Id]);
+
+    if (json != null)
+      await this.JSRuntime.InvokeVoidAsync("downloadFile", $"{this.Class?.Code}.platformus.json", "application/json", json);
+  }
+
+  private async Task OnMembersReorder(IReadOnlyList<Member> members)
+  {
+    // Only the changed positions are saved. If saving fails, the list is reloaded to show the actual order.
+    for (int i = 0; i < members.Count; i++)
+    {
+      int position = i + 1;
+
+      if (members[i].Position == position) continue;
+
+      if (!await this.MemberApiClient.PatchAsync(members[i].Id, m => m.Position, (int?)position))
+      {
+        await this.ReloadAsync();
+        return;
+      }
+
+      members[i].Position = position;
+    }
+  }
+
+  private ApiAccess GetApiAccess(string method, ClassApiMethod? classApiMethod)
+  {
+    if (this.PolicyDraftApiMethods.Contains(method))
+      return ApiAccess.Policy;
+
+    if (classApiMethod == null)
+      return ApiAccess.Permission;
+
+    return string.IsNullOrEmpty(classApiMethod.PolicyName) ? ApiAccess.Anyone : ApiAccess.Policy;
+  }
+
+  // Changes the access to the API method of the class. The policy access is saved when its policy is entered.
+  private async Task OnApiAccessChange(string method, ApiAccess access)
+  {
+    this.InvalidApiMethods.Remove(method);
+
+    if (access == ApiAccess.Policy)
+    {
+      this.PolicyDraftApiMethods.Add(method);
+      return;
+    }
+
+    this.PolicyDraftApiMethods.Remove(method);
+
+    ClassApiMethod? classApiMethod = this.Class!.ApiMethods!.FirstOrDefault(am => am.Method == method);
+
+    if (access == ApiAccess.Permission)
+    {
+      if (classApiMethod != null)
+        await this.SaveApiMethodAsync(method, () => this.DeleteApiMethodAsync(classApiMethod));
+    }
+
+    else await this.SaveApiMethodAsync(method, () => this.SetApiMethodPolicyAsync(method, classApiMethod, null));
+  }
+
+  // Sets the policy of the API method, if it's entered (an empty one doesn't change anything, as it would mean anyone).
+  private async Task OnApiPolicyNameChange(string method, string? policyName)
+  {
+    if (string.IsNullOrWhiteSpace(policyName))
+    {
+      // The saved policy (if there is one) is shown again.
+      this.ApiMethodsVersion++;
+      return;
+    }
+
+    ClassApiMethod? classApiMethod = this.Class!.ApiMethods!.FirstOrDefault(am => am.Method == method);
+    // The entered policy is kept if it isn't found, so it can be corrected.
+    bool isSucceeded = await this.SaveApiMethodAsync(method, () => this.SetApiMethodPolicyAsync(method, classApiMethod, policyName.Trim()), isRestoredOnFailure: false);
+
+    // The server checks that the policy exists, so the request fails if it doesn't.
+    if (isSucceeded)
+    {
+      this.PolicyDraftApiMethods.Remove(method);
+      this.InvalidApiMethods.Remove(method);
+    }
+
+    else this.InvalidApiMethods.Add(method);
+  }
+
+  // Runs the request with the fields of the method disabled, and restores them from the model if it fails (unless it's
+  // turned off).
+  private async Task<bool> SaveApiMethodAsync(string method, Func<Task<bool>> save, bool isRestoredOnFailure = true)
+  {
+    bool isSucceeded = false;
+
+    this.PendingApiMethods.Add(method);
+
+    try
+    {
+      isSucceeded = await save();
+    }
+
+    finally
+    {
+      this.PendingApiMethods.Remove(method);
+
+      if (!isSucceeded && isRestoredOnFailure)
+        this.ApiMethodsVersion++;
+    }
+
+    return isSucceeded;
+  }
+
+  private async Task<bool> DeleteApiMethodAsync(ClassApiMethod classApiMethod)
+  {
+    if (!await this.ClassApiMethodApiClient.DeleteAsync(this.Id, classApiMethod.Method!))
+      return false;
+
+    this.Class!.ApiMethods = this.Class.ApiMethods!.Where(am => am != classApiMethod).ToList();
+    return true;
+  }
+
+  // Creates the API method or updates its policy (null means anyone).
+  private async Task<bool> SetApiMethodPolicyAsync(string method, ClassApiMethod? classApiMethod, string? policyName)
+  {
+    ClassApiMethod dto = new ClassApiMethod { Class = new Class { Id = this.Id }, Method = method, PolicyName = policyName };
+
+    if (classApiMethod == null)
+    {
+      ClassApiMethod? createdClassApiMethod = (await this.ClassApiMethodApiClient.PostAsync(dto)).Value;
+
+      if (createdClassApiMethod == null)
+        return false;
+
+      this.Class!.ApiMethods = [..this.Class.ApiMethods!, createdClassApiMethod];
+      return true;
+    }
+
+    if (!(await this.ClassApiMethodApiClient.PutAsync(dto)).IsSucceeded)
+      return false;
+
+    classApiMethod.PolicyName = policyName;
+    return true;
+  }
+
+  private void OnMemberRowClick(Member member)
+  {
+    this.NavigationManager.NavigateToAdmin($"/classes/{this.Id}/members/{member.Id}");
+  }
+
+  // Who can call an API method besides the users with the content permissions of the class (they always can).
+  // It's stored as the class API method: none for the permission access, without a policy for anyone, with one for the
+  // policy access.
+  private enum ApiAccess
+  {
+    Permission,
+    Anyone,
+    Policy
+  }
+}

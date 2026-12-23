@@ -1,0 +1,73 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The search box: searches by Enter or the button, and resets by the cross button (shown when there is text).   *@
+@* It doesn't belong to any form (form="noForm"), so Enter doesn't submit the form it's placed in (e.g. a dialog *@
+@* opened from a form).                                                                                          *@
+@namespace Platformus.Core.Admin.Components
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+<div class="input-group @(IsCompact ? "input-group-sm" : null)" role="search">
+  <span class="input-group-text bg-body"><i class="bi bi-search"></i></span>
+  <input class="form-control border-start-0" type="text" form="noForm" placeholder="@(Placeholder ?? CoreLocalizer["Search"])" aria-label="@(Placeholder ?? CoreLocalizer["Search"])" value="@value" @oninput="OnInput" @onkeydown="OnKeyDown" @ref="input" />
+  @if (!string.IsNullOrEmpty(value))
+  {
+    <button type="button" class="btn btn-outline-secondary" title="@CoreLocalizer["Reset"]" aria-label="@CoreLocalizer["Reset"]" @onclick="ResetAsync"><i class="bi bi-x-lg"></i></button>
+  }
+  <button type="button" class="btn btn-outline-secondary" title="@CoreLocalizer["Search"]" aria-label="@CoreLocalizer["Search"]" @onclick="SearchAsync"><i class="bi bi-arrow-return-left"></i></button>
+</div>
+
+@code {
+  private string? value;
+  private ElementReference input;
+
+  /// <summary>Text to search.</summary>
+  [Parameter] public string? Value { get; set; }
+
+  /// <summary>Fires when the text changes (<c>@bind-Value</c>).</summary>
+  [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+  /// <summary>Fires when the text is to be searched: by Enter, the search button, or the reset.</summary>
+  [Parameter] public EventCallback OnSearch { get; set; }
+
+  /// <summary>Smaller box (e.g. in a dialog).</summary>
+  [Parameter] public bool IsCompact { get; set; }
+
+  /// <summary>Placeholder, "Search" by default.</summary>
+  [Parameter] public string? Placeholder { get; set; }
+
+  /// <summary>Focuses the box.</summary>
+  public ValueTask FocusAsync()
+  {
+    return this.input.FocusAsync();
+  }
+
+  protected override void OnParametersSet()
+  {
+    this.value = this.Value;
+  }
+
+  private async Task OnInput(ChangeEventArgs e)
+  {
+    this.value = e.Value?.ToString();
+    await this.ValueChanged.InvokeAsync(this.value);
+  }
+
+  private async Task OnKeyDown(KeyboardEventArgs e)
+  {
+    if (e.Key == "Enter")
+      await this.SearchAsync();
+  }
+
+  private async Task SearchAsync()
+  {
+    await this.OnSearch.InvokeAsync();
+  }
+
+  private async Task ResetAsync()
+  {
+    this.value = null;
+    await this.ValueChanged.InvokeAsync(null);
+    await this.OnSearch.InvokeAsync();
+    await this.input.FocusAsync();
+  }
+}

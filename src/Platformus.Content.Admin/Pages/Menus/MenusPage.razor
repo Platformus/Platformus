@@ -1,0 +1,113 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ContentView)]
+@page "/menus"
+@inject IApiClient1K<int, Menu, MenuFilter> MenuApiClient
+@inject IApiClient1K<int, MenuItem, MenuItemFilter> MenuItemApiClient
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<PageTitle>@ContentLocalizer["Menus"]</PageTitle>
+
+<Heading Text="@ContentLocalizer["Menus"]">
+  <ContextActions>
+    <AuthorizeView Policy="@Shared.Permissions.ContentManage" Context="authorization">
+      <CreateActionButton Text="@ContentLocalizer["Menus.CreateMenu"]" Url="/menus/create" />
+    </AuthorizeView>
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  @if (Menus != null)
+  {
+    if (!Menus.Any())
+    {
+      <NothingFound />
+    }
+
+    foreach (Menu menu in Menus)
+    {
+      <TreeNode Title="@menu.Name" OnClick="() => OnMenuClick(menu)">
+        <ContextActions>
+          <AuthorizeView Policy="@Shared.Permissions.ContentManage" Context="authorization">
+            <CreateActionButton Text="@ContentLocalizer["MenuItems.CreateMenuItem"]" Size="ButtonSize.Small" Url="@($"/menus/{menu.Id}/menu-items/create")" />
+            <EditActionButton Size="ButtonSize.Small" IsIconOnly="true" Url="@($"/menus/{menu.Id}/edit")" />
+            <DeleteActionButton Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => DeleteAsync(MenuApiClient, menu.Id)" />
+          </AuthorizeView>
+        </ContextActions>
+        <ChildContent>
+          <SortableTree TItem="MenuItem"
+                        Items="menu.MenuItems"
+                        Key="mi => mi.Id"
+                        ParentKey="mi => mi.Parent?.Id"
+                        Position="mi => mi.Position ?? 0"
+                        OnReorder="OnMenuItemsReorder"
+                        OnItemClick="mi => OnMenuItemClick(menu, mi)"
+                        Context="node">
+            <ChildContent>
+              <span>@node.Item.Localized().Name</span>
+              @if (!string.IsNullOrEmpty(node.Item.Url))
+              {
+                <small class="text-truncate text-body-secondary">@node.Item.Url</small>
+              }
+            </ChildContent>
+            <ItemButtons>
+              <AuthorizeView Policy="@Shared.Permissions.ContentManage" Context="authorization">
+                @if (node.Depth < menu.MaxDepth)
+                {
+                  <CreateActionButton Text="@ContentLocalizer["MenuItems.CreateSubMenuItem"]" Size="ButtonSize.Small" IsIconOnly="true" Url="@($"/menus/{menu.Id}/menu-items/create?parentid={node.Item.Id}")" />
+                }
+                <EditActionButton Size="ButtonSize.Small" IsIconOnly="true" Url="@($"/menus/{menu.Id}/menu-items/{node.Item.Id}/edit")" />
+                <DeleteActionButton Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => DeleteAsync(MenuItemApiClient, node.Item.Id)" />
+              </AuthorizeView>
+            </ItemButtons>
+          </SortableTree>
+        </ChildContent>
+      </TreeNode>
+    }
+  }
+</LoadingContent>
+
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  private IPagedEnumerable<Menu>? Menus { get; set; }
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.Menus = await this.MenuApiClient.GetAllAsync(
+      sort: "name",
+      inclusions: [new InclusionBuilder<Menu>().Add(m => m.MenuItems).ThenAdd(mi => mi.LocalizedMenuItems).Build()],
+      cancellationToken: cancellationToken
+    );
+  }
+
+  private void OnMenuClick(Menu menu)
+  {
+    this.NavigationManager.NavigateToAdmin($"/menus/{menu.Id}");
+  }
+
+  private void OnMenuItemClick(Menu menu, MenuItem menuItem)
+  {
+    this.NavigationManager.NavigateToAdmin($"/menus/{menu.Id}/menu-items/{menuItem.Id}");
+  }
+
+  private async Task OnMenuItemsReorder(IReadOnlyList<MenuItem> menuItems)
+  {
+    // Only the changed positions are saved. If saving fails, the list is reloaded to show the actual order.
+    for (int i = 0; i < menuItems.Count; i++)
+    {
+      int position = i + 1;
+
+      if (menuItems[i].Position == position) continue;
+
+      if (!await this.MenuItemApiClient.PatchAsync(menuItems[i].Id, mi => mi.Position, (int?)position))
+      {
+        await this.ReloadAsync();
+        return;
+      }
+
+      menuItems[i].Position = position;
+    }
+  }
+}

@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Installs a Platformus app: creates the first administrator from the configuration.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Platformus.Core.Api.Dto\Platformus.Core.Api.Dto.csproj" />
+    <ProjectReference Include="..\Platformus.Core.Domain.Services\Platformus.Core.Domain.Services.csproj" />
+  </ItemGroup>
+
+</Project>

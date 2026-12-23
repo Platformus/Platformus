@@ -1,0 +1,591 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    Microsoft ResX Schema
+
+    Version 2.0
+
+    The primary goals of this format is to allow a simple XML format
+    that is mostly human readable. The generation and parsing of the
+    various data types are done through the TypeConverter classes
+    associated with the data types.
+
+    Example:
+
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+
+    There are any number of "resheader" rows that contain simple
+    name/value pairs.
+
+    Each data row contains a name, and value. The row also contains a
+    type or mimetype. Type corresponds to a .NET class that support
+    text/value conversion through the TypeConverter architecture.
+    Classes that don't support this are serialized and stored with the
+    mimetype set.
+
+    The mimetype is used for serialized objects, and tells the
+    ResXResourceReader how to depersist the object. This is currently not
+    extensible. For a given mimetype the value must be set accordingly:
+
+    Note - application/x-microsoft.net.object.binary.base64 is the format
+    that the ResXResourceWriter will generate, however the reader can
+    read any of the formats listed below.
+
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Classes" xml:space="preserve">
+    <value>Класи</value>
+  </data>
+  <data name="FormHandlers" xml:space="preserve">
+    <value>Обробники</value>
+  </data>
+  <data name="Navigation.Content" xml:space="preserve">
+    <value>Контент</value>
+  </data>
+  <data name="Forms" xml:space="preserve">
+    <value>Форми</value>
+  </data>
+  <data name="Members" xml:space="preserve">
+    <value>Члени</value>
+  </data>
+  <data name="Menus" xml:space="preserve">
+    <value>Меню</value>
+  </data>
+  <data name="Objects.Created" xml:space="preserve">
+    <value>Створено</value>
+  </data>
+  <data name="Objects.CreateObject" xml:space="preserve">
+    <value>Створити об’єкт</value>
+  </data>
+  <data name="Objects.CreateObject.Title" xml:space="preserve">
+    <value>Створення об’єкта</value>
+  </data>
+  <data name="Objects.Draft" xml:space="preserve">
+    <value>Чернетка</value>
+  </data>
+  <data name="Objects.Duplicate" xml:space="preserve">
+    <value>Дублювати</value>
+  </data>
+  <data name="Objects.Duplicated" xml:space="preserve">
+    <value>Копію створено як чернетку.</value>
+  </data>
+  <data name="Objects.EditObject.Title" xml:space="preserve">
+    <value>Редагування об’єкта</value>
+  </data>
+  <data name="Objects.Modified" xml:space="preserve">
+    <value>Змінено</value>
+  </data>
+  <data name="Objects.OpenOnWebsite" xml:space="preserve">
+    <value>Відкрити</value>
+  </data>
+  <data name="Objects.Publish" xml:space="preserve">
+    <value>Опублікувати</value>
+  </data>
+  <data name="Objects.Published" xml:space="preserve">
+    <value>Опубліковано</value>
+  </data>
+  <data name="Objects.RelatedObjects" xml:space="preserve">
+    <value>Пов’язані об’єкти</value>
+  </data>
+  <data name="Objects.SelectObject" xml:space="preserve">
+    <value>Вибір об’єкта</value>
+  </data>
+  <data name="Objects.SelectObjects" xml:space="preserve">
+    <value>Вибір об’єктів</value>
+  </data>
+  <data name="Objects.Status" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="Objects.Unpublish" xml:space="preserve">
+    <value>Зняти з публікації</value>
+  </data>
+  <data name="Objects.Validation.Class" xml:space="preserve">
+    <value>Деяких вибраних об’єктів уже немає або вони належать до іншого класу.</value>
+  </data>
+  <data name="Objects.Validation.Extensions" xml:space="preserve">
+    <value>Дозволені типи файлів: {0}.</value>
+  </data>
+  <data name="Objects.Validation.Integer" xml:space="preserve">
+    <value>Значення має бути цілим числом.</value>
+  </data>
+  <data name="Objects.Validation.MaxCount" xml:space="preserve">
+    <value>Значень не може бути більше ніж {0}.</value>
+  </data>
+  <data name="Objects.Validation.MaxLength" xml:space="preserve">
+    <value>Значення не може бути довшим за {0} символів.</value>
+  </data>
+  <data name="Objects.Validation.MaxValue" xml:space="preserve">
+    <value>Значення не може бути більшим за {0}.</value>
+  </data>
+  <data name="Objects.Validation.MinValue" xml:space="preserve">
+    <value>Значення не може бути меншим за {0}.</value>
+  </data>
+  <data name="Objects.Validation.MissingFile" xml:space="preserve">
+    <value>Файл більше не існує.</value>
+  </data>
+  <data name="Objects.Validation.Multiple" xml:space="preserve">
+    <value>Можна вибрати лише одне значення.</value>
+  </data>
+  <data name="Objects.Validation.Option" xml:space="preserve">
+    <value>Значення не входить до варіантів.</value>
+  </data>
+  <data name="Objects.Validation.Required" xml:space="preserve">
+    <value>Значення обов’язкове.</value>
+  </data>
+  <data name="Objects.Validation.UniqueUrl" xml:space="preserve">
+    <value>Ця URL уже використовується іншим об’єктом.</value>
+  </data>
+  <data name="Objects.Validation.Url" xml:space="preserve">
+    <value>URL має починатися зі слеша й не може закінчуватися ним або містити пробіли, «?» і «#» (наприклад, /about).</value>
+  </data>
+  <data name="Menus.CreateMenu" xml:space="preserve">
+    <value>Створити меню</value>
+  </data>
+  <data name="Menus.CreateMenu.Title" xml:space="preserve">
+    <value>Створення меню</value>
+  </data>
+  <data name="Menus.EditMenu.Title" xml:space="preserve">
+    <value>Редагування меню</value>
+  </data>
+  <data name="Menus.MaxDepth" xml:space="preserve">
+    <value>Максимальна вкладеність</value>
+  </data>
+  <data name="MenuItems.CreateMenuItem" xml:space="preserve">
+    <value>Створити пункт меню</value>
+  </data>
+  <data name="MenuItems.CreateSubMenuItem" xml:space="preserve">
+    <value>Створити підпункт</value>
+  </data>
+  <data name="MenuItems.CreateMenuItem.Title" xml:space="preserve">
+    <value>Створення пункту меню</value>
+  </data>
+  <data name="MenuItems.EditMenuItem.Title" xml:space="preserve">
+    <value>Редагування пункту меню</value>
+  </data>
+  <data name="MenuItems.Url" xml:space="preserve">
+    <value>URL</value>
+  </data>
+  <data name="Forms.CreateForm" xml:space="preserve">
+    <value>Створити форму</value>
+  </data>
+  <data name="Forms.CreateForm.Title" xml:space="preserve">
+    <value>Створення форми</value>
+  </data>
+  <data name="Forms.EditForm.Title" xml:space="preserve">
+    <value>Редагування форми</value>
+  </data>
+  <data name="Forms.RedirectUrl" xml:space="preserve">
+    <value>URL після надсилання</value>
+  </data>
+  <data name="Forms.SubmitButtonTitle" xml:space="preserve">
+    <value>Назва кнопки надсилання</value>
+  </data>
+  <data name="Fields.CreateField" xml:space="preserve">
+    <value>Створити поле</value>
+  </data>
+  <data name="Fields.CreateField.Title" xml:space="preserve">
+    <value>Створення поля</value>
+  </data>
+  <data name="Fields.EditField.Title" xml:space="preserve">
+    <value>Редагування поля</value>
+  </data>
+  <data name="Fields.FileExtensions" xml:space="preserve">
+    <value>Дозволені розширення (через кому)</value>
+  </data>
+  <data name="Fields.FileExtensions.Default" xml:space="preserve">
+    <value>З конфігурації</value>
+  </data>
+  <data name="Fields.FileExtensions.Hint" xml:space="preserve">
+    <value>Якщо не задано, дозволені розширення з конфігурації (за замовчуванням документи й зображення).</value>
+  </data>
+  <data name="Fields.IsRequired" xml:space="preserve">
+    <value>Обов’язкове</value>
+  </data>
+  <data name="FieldOptions.CreateFieldOption" xml:space="preserve">
+    <value>Створити варіант</value>
+  </data>
+  <data name="FieldOptions.CreateFieldOption.Title" xml:space="preserve">
+    <value>Створення варіанта</value>
+  </data>
+  <data name="FieldOptions.EditFieldOption.Title" xml:space="preserve">
+    <value>Редагування варіанта</value>
+  </data>
+  <data name="FormHandlers.CreateFormHandler" xml:space="preserve">
+    <value>Створити обробник</value>
+  </data>
+  <data name="FormHandlers.CreateFormHandler.Title" xml:space="preserve">
+    <value>Створення обробника</value>
+  </data>
+  <data name="FormHandlers.EditFormHandler.Title" xml:space="preserve">
+    <value>Редагування обробника</value>
+  </data>
+  <data name="FormHandlers.Email" xml:space="preserve">
+    <value>Надіслати листом</value>
+  </data>
+  <data name="FormHandlers.Handler" xml:space="preserve">
+    <value>Обробник</value>
+  </data>
+  <data name="FormHandlers.Hint" xml:space="preserve">
+    <value>Обробники виконуються по черзі, коли форму надіслано (наприклад, спершу створюється об’єкт, потім надсилається лист).</value>
+  </data>
+  <data name="FormHandlers.Object" xml:space="preserve">
+    <value>Створити об’єкт</value>
+  </data>
+  <data name="FormHandlers.Parameters" xml:space="preserve">
+    <value>Параметри</value>
+  </data>
+  <data name="FormHandlerParameters.Class" xml:space="preserve">
+    <value>Клас</value>
+  </data>
+  <data name="FormHandlerParameters.IsPublished" xml:space="preserve">
+    <value>Публікувати одразу</value>
+  </data>
+  <data name="FormHandlerParameters.Recipients" xml:space="preserve">
+    <value>Адреси електронної пошти</value>
+  </data>
+  <data name="FieldTypes.Checkbox" xml:space="preserve">
+    <value>Прапорець</value>
+  </data>
+  <data name="FieldTypes.CloudflareTurnstile" xml:space="preserve">
+    <value>Cloudflare Turnstile</value>
+  </data>
+  <data name="FieldTypes.DropDownList" xml:space="preserve">
+    <value>Випадаючий список</value>
+  </data>
+  <data name="FieldTypes.FileUpload" xml:space="preserve">
+    <value>Завантаження файлу</value>
+  </data>
+  <data name="FieldTypes.GoogleReCaptcha" xml:space="preserve">
+    <value>Google reCAPTCHA</value>
+  </data>
+  <data name="FieldTypes.RadioButtonList" xml:space="preserve">
+    <value>Список перемикачів</value>
+  </data>
+  <data name="FieldTypes.TextArea" xml:space="preserve">
+    <value>Текстова область</value>
+  </data>
+  <data name="FieldTypes.TextBox" xml:space="preserve">
+    <value>Текстове поле</value>
+  </data>
+  <data name="Classes.Api" xml:space="preserve">
+    <value>API</value>
+  </data>
+  <data name="Classes.ApiAccess.Anyone" xml:space="preserve">
+    <value>Усім</value>
+  </data>
+  <data name="Classes.ApiAccess.Permission" xml:space="preserve">
+    <value>За дозволом</value>
+  </data>
+  <data name="Classes.ApiAccess.Policy" xml:space="preserve">
+    <value>За політикою</value>
+  </data>
+  <data name="Classes.Slug" xml:space="preserve">
+    <value>Слаг</value>
+  </data>
+  <data name="Classes.Slug.Hint" xml:space="preserve">
+    <value>адреса об’єктів в API та адмінці.</value>
+  </data>
+  <data name="Classes.Api.Hint" xml:space="preserve">
+    <value>Користувачі з дозволом {0} або {1} (зокрема API-ключі) мають доступ завжди.</value>
+  </data>
+  <data name="Classes.ApiPolicy" xml:space="preserve">
+    <value>Політика</value>
+  </data>
+  <data name="Classes.ApiPolicyNotFound" xml:space="preserve">
+    <value>Політики з такою назвою немає.</value>
+  </data>
+  <data name="Classes.SelectFile" xml:space="preserve">
+    <value>Вибрати файл</value>
+  </data>
+  <data name="Classes.CreateClass" xml:space="preserve">
+    <value>Створити клас</value>
+  </data>
+  <data name="Classes.CreateClass.Title" xml:space="preserve">
+    <value>Створення класу</value>
+  </data>
+  <data name="Classes.EditClass.Title" xml:space="preserve">
+    <value>Редагування класу</value>
+  </data>
+  <data name="Classes.Export" xml:space="preserve">
+    <value>Експортувати</value>
+  </data>
+  <data name="Classes.ExportAll" xml:space="preserve">
+    <value>Експортувати все</value>
+  </data>
+  <data name="Classes.Import" xml:space="preserve">
+    <value>Імпортувати</value>
+  </data>
+  <data name="Classes.ImportAction" xml:space="preserve">
+    <value>Дія</value>
+  </data>
+  <data name="Classes.ImportAction.Create" xml:space="preserve">
+    <value>Створити</value>
+  </data>
+  <data name="Classes.ImportAction.Skip" xml:space="preserve">
+    <value>Вже є</value>
+  </data>
+  <data name="Classes.ImportAction.SkipDifferent" xml:space="preserve">
+    <value>Вже є, відрізняється</value>
+  </data>
+  <data name="Classes.Imported" xml:space="preserve">
+    <value>Модель даних імпортовано.</value>
+  </data>
+  <data name="Classes.ImportErrors" xml:space="preserve">
+    <value>Помилки</value>
+  </data>
+  <data name="Classes.ImportFailed" xml:space="preserve">
+    <value>Модель даних не імпортовано, див. помилки.</value>
+  </data>
+  <data name="Classes.ImportFileTooLarge" xml:space="preserve">
+    <value>Файл завеликий для моделі даних.</value>
+  </data>
+  <data name="Classes.ImportDataModel.Hint" xml:space="preserve">
+    <value>Класи й члени, яких тут немає, буде створено, а наявні (за кодами) пропущено — їх ніколи не буде змінено чи видалено. Спершу файл перевіряється, і якщо є помилка, нічого не імпортується.</value>
+  </data>
+  <data name="Classes.ImportDataModel.Title" xml:space="preserve">
+    <value>Імпорт моделі даних</value>
+  </data>
+  <data name="Classes.ImportNothing" xml:space="preserve">
+    <value>Усе з файлу тут уже є, імпортувати нічого.</value>
+  </data>
+  <data name="Classes.PluralName" xml:space="preserve">
+    <value>Назва в множині</value>
+  </data>
+  <data name="Classes.ShowInMenu" xml:space="preserve">
+    <value>Показувати в меню</value>
+  </data>
+  <data name="Classes.Menu" xml:space="preserve">
+    <value>Меню</value>
+  </data>
+  <data name="Classes.ShowInMenu.Hint" xml:space="preserve">
+    <value>пунктом буде назва в множині.</value>
+  </data>
+  <data name="Classes.ShowInMenu.Singleton.Hint" xml:space="preserve">
+    <value>пунктом буде назва.</value>
+  </data>
+  <data name="Classes.Group" xml:space="preserve">
+    <value>Група</value>
+  </data>
+  <data name="Classes.Group.Placeholder" xml:space="preserve">
+    <value>Немає (окремий пункт меню)</value>
+  </data>
+  <data name="Classes.Icon" xml:space="preserve">
+    <value>Іконка</value>
+  </data>
+  <data name="Classes.Objects" xml:space="preserve">
+    <value>Об’єкти</value>
+  </data>
+  <data name="Classes.Objects.Many" xml:space="preserve">
+    <value>Багато</value>
+  </data>
+  <data name="Classes.Objects.One" xml:space="preserve">
+    <value>Один</value>
+  </data>
+  <data name="Members.CreateMember" xml:space="preserve">
+    <value>Створити члена</value>
+  </data>
+  <data name="Members.CreateMember.Title" xml:space="preserve">
+    <value>Створення члена</value>
+  </data>
+  <data name="Members.EditMember.Title" xml:space="preserve">
+    <value>Редагування члена</value>
+  </data>
+  <data name="Members.Filterable" xml:space="preserve">
+    <value>Фільтр</value>
+  </data>
+  <data name="Members.Localize" xml:space="preserve">
+    <value>Локалізувати</value>
+  </data>
+  <data name="Members.Localizable" xml:space="preserve">
+    <value>Локалізоване</value>
+  </data>
+  <data name="Members.ShowInTable" xml:space="preserve">
+    <value>Показувати в таблиці</value>
+  </data>
+  <data name="Members.ShownInTable" xml:space="preserve">
+    <value>У таблиці</value>
+  </data>
+  <data name="Members.Title" xml:space="preserve">
+    <value>Заголовок</value>
+  </data>
+  <data name="Members.UseAsFilter" xml:space="preserve">
+    <value>Використовувати як фільтр</value>
+  </data>
+  <data name="Members.UseAsTitle" xml:space="preserve">
+    <value>Використовувати як заголовок об’єкта</value>
+  </data>
+  <data name="MemberTypes.BooleanFlag" xml:space="preserve">
+    <value>Прапорець</value>
+  </data>
+  <data name="MemberTypes.Choice" xml:space="preserve">
+    <value>Вибір</value>
+  </data>
+  <data name="MemberTypes.Date" xml:space="preserve">
+    <value>Дата</value>
+  </data>
+  <data name="MemberTypes.DateTime" xml:space="preserve">
+    <value>Дата й час</value>
+  </data>
+  <data name="MemberTypes.DecimalNumber" xml:space="preserve">
+    <value>Дробове число</value>
+  </data>
+  <data name="MemberTypes.File" xml:space="preserve">
+    <value>Файл</value>
+  </data>
+  <data name="MemberTypes.Html" xml:space="preserve">
+    <value>HTML</value>
+  </data>
+  <data name="MemberTypes.Image" xml:space="preserve">
+    <value>Зображення</value>
+  </data>
+  <data name="MemberTypes.IntegerNumber" xml:space="preserve">
+    <value>Ціле число</value>
+  </data>
+  <data name="MemberTypes.MultilinePlainText" xml:space="preserve">
+    <value>Багаторядковий текст</value>
+  </data>
+  <data name="MemberTypes.Relation" xml:space="preserve">
+    <value>Зв’язок</value>
+  </data>
+  <data name="MemberTypes.SingleLinePlainText" xml:space="preserve">
+    <value>Однорядковий текст</value>
+  </data>
+  <data name="MemberTypes.Url" xml:space="preserve">
+    <value>URL</value>
+  </data>
+  <data name="MemberTypeParameters.Class" xml:space="preserve">
+    <value>Клас</value>
+  </data>
+  <data name="MemberTypeParameters.Extensions" xml:space="preserve">
+    <value>Дозволені розширення (через кому)</value>
+  </data>
+  <data name="MemberTypeParameters.Folder" xml:space="preserve">
+    <value>Папка</value>
+  </data>
+  <data name="MemberTypeParameters.Folder.Hint" xml:space="preserve">
+    <value>Сюди переносяться завантажені файли, коли об’єкт зберігається (у корінь, якщо папку не вибрано). У приватній папці вони приватні.</value>
+  </data>
+  <data name="MemberTypeParameters.Height" xml:space="preserve">
+    <value>Висота</value>
+  </data>
+  <data name="MemberTypeParameters.IsMultiple" xml:space="preserve">
+    <value>Значення</value>
+  </data>
+  <data name="MemberTypeParameters.IsMultiple.Multiple" xml:space="preserve">
+    <value>Декілька</value>
+  </data>
+  <data name="MemberTypeParameters.IsMultiple.Single" xml:space="preserve">
+    <value>Одне</value>
+  </data>
+  <data name="MemberTypeParameters.IsRequired" xml:space="preserve">
+    <value>Обов’язкове</value>
+  </data>
+  <data name="MemberTypeParameters.MaxCount" xml:space="preserve">
+    <value>Максимальна кількість</value>
+  </data>
+  <data name="MemberTypeParameters.MaxLength" xml:space="preserve">
+    <value>Максимальна довжина</value>
+  </data>
+  <data name="MemberTypeParameters.MaxValue" xml:space="preserve">
+    <value>Максимальне значення</value>
+  </data>
+  <data name="MemberTypeParameters.MinValue" xml:space="preserve">
+    <value>Мінімальне значення</value>
+  </data>
+  <data name="MemberTypeParameters.Options" xml:space="preserve">
+    <value>Варіанти (по одному на рядок)</value>
+  </data>
+  <data name="MemberTypeParameters.Subfolder" xml:space="preserve">
+    <value>Підпапка</value>
+  </data>
+  <data name="MemberTypeParameters.Subfolder.Hint" xml:space="preserve">
+    <value>Наприклад, «{objectId}» або «{yyyy}/{MM}»: {objectId} — ID об’єкта, {yyyy}, {MM} і {dd} — дата його збереження. Відсутні папки створюються.</value>
+  </data>
+  <data name="MemberTypeParameters.Width" xml:space="preserve">
+    <value>Ширина</value>
+  </data>
+</root>

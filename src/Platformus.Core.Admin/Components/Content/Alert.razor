@@ -1,0 +1,22 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A message in the page body (e.g. a warning or the result of an action the user has to read).                 *@
+@* The other attributes are passed as they are (e.g. role="status" for a message that appears after an action). *@
+@namespace Platformus.Core.Admin.Components
+<div class="@CssClass" @attributes="AdditionalAttributes">
+  @ChildContent
+</div>
+
+@code {
+  /// <summary>Type of the message (its color), the information by default.</summary>
+  [Parameter] public AlertType Type { get; set; } = AlertType.Info;
+
+  /// <summary>Message.</summary>
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+
+  /// <summary>Other attributes of the message element (e.g. role="status").</summary>
+  [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+  private string CssClass => $"alert alert-{this.Type.ToString().ToLowerInvariant()}";
+}

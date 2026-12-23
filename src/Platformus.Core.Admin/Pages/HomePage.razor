@@ -1,0 +1,56 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@attribute [Authorize]
+@page "/"
+@using Platformus.Core.Admin.HomePageWidgets
+@inject IEnumerable<PlatformusAdminModule> Modules
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+<PageTitle>@CoreLocalizer["Home"]</PageTitle>
+
+<Heading Text="@CoreLocalizer["Home"]" />
+@if (!Widgets.Any())
+{
+  @* No module or application has a widget yet, so the page explains how to add one instead of being empty. *@
+  <Hint>@CoreLocalizer["Home.NoWidgets"]</Hint>
+  <Heading Level="2" Text="@CoreLocalizer["Home.AddingWidget"]" />
+  <Hint>@CoreLocalizer["Home.AddingWidget.Description"]</Hint>
+  <CodeBlock Code="@WidgetExample" />
+}
+else
+{
+  @* The widgets are in two columns on the wide screens (e.g. the latest orders next to the latest reviews), a single *@
+  @* one takes the whole width.                                                                                       *@
+  <div class="home-widgets row row-cols-1 @(Widgets.Count() > 1 ? "row-cols-xl-2" : null) g-4">
+    @foreach (HomePageWidget widget in Widgets)
+    {
+      <div class="col">
+        <DynamicComponent Type="widget.Type" />
+      </div>
+    }
+  </div>
+}
+
+@code {
+  private const string WidgetExample = """
+    using Platformus.Core.Admin;
+    using Platformus.Core.Admin.HomePageWidgets;
+
+    public class ShopAdminModule : PlatformusAdminModule
+    {
+      // The component with the widget content (e.g. OrdersWidget.razor). The widgets are shown in the order of their
+      // positions.
+      public override IEnumerable<HomePageWidget> HomePageWidgets => [
+        new HomePageWidget { Type = typeof(OrdersWidget), Position = 100 }
+      ];
+    }
+    """;
+
+  private IEnumerable<HomePageWidget> Widgets { get; set; } = [];
+
+  protected override void OnInitialized()
+  {
+    this.Widgets = this.Modules.SelectMany(m => m.HomePageWidgets).OrderBy(w => w.Position).ToList();
+  }
+}

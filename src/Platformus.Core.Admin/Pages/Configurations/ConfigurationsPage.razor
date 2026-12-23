@@ -1,0 +1,114 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ConfigurationView)]
+@page "/configurations"
+@inject IApiClient1K<int, Configuration, ConfigurationFilter> ConfigurationApiClient
+@inject IApiClient1K<int, Variable, VariableFilter> VariableApiClient
+
+<PageTitle>@CoreLocalizer["Configurations"]</PageTitle>
+
+<Heading Text="@CoreLocalizer["Configurations"]">
+  <ContextActions>
+    <AuthorizeView Policy="@Shared.Permissions.ConfigurationManage" Context="authorization">
+      <CreateActionButton Text="@CoreLocalizer["Configurations.CreateConfiguration"]" Url="/configurations/create" />
+    </AuthorizeView>
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  @if (Configurations != null)
+  {
+    if (!Configurations.Any())
+    {
+      <NothingFound />
+    }
+
+    foreach (Configuration configuration in Configurations)
+    {
+      <TreeNode Title="@configuration.Name" OnClick="() => OnConfigurationClick(configuration)">
+        <ContextActions>
+          <AuthorizeView Policy="@Shared.Permissions.ConfigurationManage" Context="authorization">
+            <CreateActionButton Text="@CoreLocalizer["Variables.CreateVariable"]" Size="ButtonSize.Small" Url="@($"/configurations/{configuration.Id}/variables/create")" />
+            <EditActionButton Size="ButtonSize.Small" IsIconOnly="true" Url="@($"/configurations/{configuration.Id}/edit")" />
+            <DeleteActionButton Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => DeleteAsync(ConfigurationApiClient, configuration.Id)" />
+          </AuthorizeView>
+        </ContextActions>
+        <ChildContent>
+          <SortableTree TItem="Variable"
+                        Items="configuration.Variables"
+                        Key="v => v.Id"
+                        ParentKey="v => null"
+                        Position="v => v.Position ?? 0"
+                        OnReorder="OnVariablesReorder"
+                        OnItemClick="v => OnVariableClick(configuration, v)"
+                        Context="node">
+            <ChildContent>
+              <span>@node.Item.Name</span>
+              @if (string.IsNullOrEmpty(node.Item.Value))
+              {
+                <small class="text-body-tertiary">@CoreLocalizer["Variables.NoValue"]</small>
+              }
+              else
+              {
+                <small class="text-truncate text-body-secondary">@node.Item.Value</small>
+              }
+            </ChildContent>
+            <ItemButtons>
+              <AuthorizeView Policy="@Shared.Permissions.ConfigurationManage" Context="authorization">
+                <EditActionButton Size="ButtonSize.Small" IsIconOnly="true" Url="@($"/configurations/{configuration.Id}/variables/{node.Item.Id}/edit")" />
+                <DeleteActionButton Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => DeleteAsync(VariableApiClient, node.Item.Id)" />
+              </AuthorizeView>
+            </ItemButtons>
+          </SortableTree>
+        </ChildContent>
+      </TreeNode>
+    }
+  }
+</LoadingContent>
+
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  private IEnumerable<Configuration>? Configurations { get; set; }
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    IEnumerable<Configuration>? configurations = await this.ConfigurationApiClient.GetAllAsync(
+      sort: "position,name",
+      inclusions: [new InclusionBuilder<Configuration>().Add(c => c.Variables).Build()],
+      cancellationToken: cancellationToken
+    );
+
+    this.Configurations = configurations?.OrderBy(c => c.Position ?? int.MaxValue).ThenBy(c => c.Name).ToList();
+  }
+
+  private void OnConfigurationClick(Configuration configuration)
+  {
+    this.NavigationManager.NavigateToAdmin($"/configurations/{configuration.Id}");
+  }
+
+  private void OnVariableClick(Configuration configuration, Variable variable)
+  {
+    this.NavigationManager.NavigateToAdmin($"/configurations/{configuration.Id}/variables/{variable.Id}");
+  }
+
+  private async Task OnVariablesReorder(IReadOnlyList<Variable> variables)
+  {
+    // Only the changed positions are saved. If saving fails, the list is reloaded to show the actual order.
+    for (int i = 0; i < variables.Count; i++)
+    {
+      int position = i + 1;
+
+      if (variables[i].Position == position) continue;
+
+      if (!await this.VariableApiClient.PatchAsync(variables[i].Id, v => v.Position, (int?)position))
+      {
+        await this.ReloadAsync();
+        return;
+      }
+
+      variables[i].Position = position;
+    }
+  }
+}

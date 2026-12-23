@@ -1,0 +1,13 @@
+﻿[
+  {
+    "url": "/blog/first-flight",
+    "title": { "en": "First flight" },
+    "content": { "en": "<p>The story of the first flight.</p>" },
+    "cover": "first-flight.png"
+  },
+  {
+    "url": "/blog/the-landing",
+    "title": { "en": "The landing" },
+    "content": { "en": "<p>The story of the landing.</p>" }
+  }
+]

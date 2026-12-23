@@ -1,0 +1,60 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize]
+@page "/profile/email"
+@inject AccountApiClient AccountApiClient
+
+<PageTitle>@CoreLocalizer["Profile.ChangeEmail.Title"]</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@CoreLocalizer["Profile.ChangeEmail.Title"]" />
+<PageForm Model="Model" OnValidSubmit="OnValidSubmit">
+  @if (SentTo != null)
+  {
+    @* The email isn't changed until the link is followed, so the user can't lose access by a typo. *@
+    <Alert Type="AlertType.Success" role="status">@CoreLocalizer["Profile.EmailChangeSent", SentTo]</Alert>
+    <Buttons>
+      <Button Text="@CoreLocalizer["Profile"]" Url="/profile" />
+    </Buttons>
+  }
+  else
+  {
+    <Hint>@CoreLocalizer["Profile.ChangeEmail.Hint"]</Hint>
+    <TextField DisplayName="@CoreLocalizer["Profile.NewEmail"]" type="email" autocomplete="email" @bind-Value="Model.Email" />
+    <SecretField DisplayName="@CoreLocalizer["Profile.CurrentPassword"]" autocomplete="current-password" @bind-Value="Model.Password" />
+    <Buttons>
+      <Button Text="@CoreLocalizer["Profile.ChangeEmail.Send"]" Color="ButtonColor.Primary" IsSubmit="true" IsDisabled="IsSending" />
+      <CancelButton Url="/profile" />
+    </Buttons>
+  }
+</PageForm>
+
+@code {
+  private EmailChangeRequest Model { get; set; } = new();
+  private bool IsSending { get; set; }
+  private string? SentTo { get; set; }
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override void OnInitialized()
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/profile", Text = this.CoreLocalizer["Profile"] }];
+  }
+
+  private async Task OnValidSubmit()
+  {
+    this.IsSending = true;
+
+    try
+    {
+      if (await this.AccountApiClient.PostEmailChangeRequestAsync(this.Model))
+        this.SentTo = this.Model.Email;
+    }
+
+    finally
+    {
+      this.IsSending = false;
+    }
+  }
+}

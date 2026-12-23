@@ -1,0 +1,9 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* Google reCAPTCHA with the site key of the "Forms" configuration section. *@
+@model FieldViewModel
+@inject Microsoft.Extensions.Options.IOptions<Platformus.Content.Domain.Services.FormSubmissions.FormOptions> FormOptions
+
+<div class="field__captcha g-recaptcha" id="field@(Model.Code)" data-sitekey="@FormOptions.Value.GoogleReCaptchaSiteKey"></div>
+<script src="https://www.google.com/recaptcha/api.js" async defer></script>

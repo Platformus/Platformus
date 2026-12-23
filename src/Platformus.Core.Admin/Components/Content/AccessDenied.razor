@@ -1,0 +1,10 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* Shown instead of a page the user (who is logged in) doesn't have the permissions for. *@
+@namespace Platformus.Core.Admin.Components
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+<PageTitle>@CoreLocalizer["AccessDenied.Title"]</PageTitle>
+
+<Heading Text="@CoreLocalizer["AccessDenied.Title"]" />
+<Hint>@CoreLocalizer["AccessDenied.Message"]</Hint>

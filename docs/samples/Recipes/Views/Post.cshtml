@@ -1,0 +1,10 @@
+﻿@model App.PostViewModel
+
+<article>
+  <h1>@Model.Title</h1>
+  @Html.Raw(Model.Content)
+</article>
+
+@await Component.InvokeAsync("Comments", new { postId = Model.Id })
+
+<vc:form code="Comment" />

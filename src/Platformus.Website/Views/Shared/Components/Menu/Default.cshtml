@@ -1,0 +1,14 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The default markup of the menus (see MenuViewComponent), the app replaces it with its own view at the same path. *@
+@model MenuViewModel
+
+<div class="menu @Model.AdditionalCssClass">
+  <div class="menu__items">
+    @foreach (MenuItemViewModel menuItem in Model.MenuItems)
+    {
+      <partial name="_MenuItem" model="menuItem" />
+    }
+  </div>
+</div>

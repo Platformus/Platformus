@@ -1,0 +1,89 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The toasts shown by the ToastService (each one is hidden after a few seconds or by its close button). *@
+@namespace Platformus.Core.Admin.Components
+@implements IDisposable
+@using Platformus.Core.Admin.Services
+@inject ToastService ToastService
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+<div class="toast-container position-fixed top-0 end-0 p-3">
+  @foreach (Toast toast in this.toasts)
+  {
+    @* The "showing" class makes a toast transparent, so it fades in when the class is removed and fades out when it *@
+    @* is added.                                                                                                     *@
+    <div class="toast fade show @(toast.IsShowing ? "showing" : null)" role="alert" aria-live="assertive" aria-atomic="true">
+      <div class="toast-header">
+        <i class="bi @GetIcon(toast.Message.Type) me-2"></i>
+        <strong class="me-auto">@toast.Message.Title</strong>
+        <button type="button" class="btn-close" aria-label="@CoreLocalizer["Close"]" @onclick="() => HideAsync(toast)"></button>
+      </div>
+      @* The message can have several lines (e.g. several validation errors). *@
+      <div class="toast-body" style="white-space: pre-line;">@toast.Message.Message</div>
+    </div>
+  }
+</div>
+
+@code {
+  // How long a toast is shown.
+  private static readonly TimeSpan Delay = TimeSpan.FromSeconds(5);
+
+  private readonly List<Toast> toasts = [];
+
+  public void Dispose()
+  {
+    this.ToastService.Notified -= this.OnNotified;
+  }
+
+  protected override void OnInitialized()
+  {
+    this.ToastService.Notified += this.OnNotified;
+  }
+
+  private void OnNotified(ToastMessage message)
+  {
+    this.InvokeAsync(async () => {
+      Toast toast = new Toast(message);
+
+      this.toasts.Add(toast);
+      this.StateHasChanged();
+      await Task.Delay(Transitions.Frame);
+      toast.IsShowing = false;
+      this.StateHasChanged();
+      await Task.Delay(Delay);
+      await this.HideAsync(toast);
+    });
+  }
+
+  private async Task HideAsync(Toast toast)
+  {
+    if (toast.IsShowing || !this.toasts.Contains(toast)) return;
+
+    toast.IsShowing = true;
+    this.StateHasChanged();
+    await Task.Delay(Transitions.Fade);
+    this.toasts.Remove(toast);
+    this.StateHasChanged();
+  }
+
+  private static string GetIcon(ToastType type) => type switch {
+    ToastType.Success => "bi-check-circle-fill text-success",
+    ToastType.Warning => "bi-exclamation-triangle-fill text-warning",
+    ToastType.Danger => "bi-x-circle-fill text-danger",
+    _ => "bi-info-circle-fill text-primary"
+  };
+
+  private class Toast
+  {
+    public ToastMessage Message { get; }
+
+    /// <summary>Whether the toast is transparent (while it fades in or out).</summary>
+    public bool IsShowing { get; set; } = true;
+
+    public Toast(ToastMessage message)
+    {
+      this.Message = message;
+    }
+  }
+}

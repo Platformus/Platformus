@@ -1,0 +1,20 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits MemberValueViewerBase
+@attribute [MemberValueViewer(Shared.MemberValueViewers.File)]
+
+@* The viewer of the files, shown as the links in their order. *@
+
+@if (Files.Count != 0)
+{
+  <dt>
+    @Member.Name
+  </dt>
+  @foreach (Core.Api.Dto.File file in Files)
+  {
+    <dd>
+      <FileLink File="file" />
+    </dd>
+  }
+}

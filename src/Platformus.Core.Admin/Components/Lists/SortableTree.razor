@@ -1,0 +1,114 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A tree of items (e.g. menu items) that can be reordered by dragging. A click on an item (not on its handle or *@
+@* buttons) opens it.                                                                                            *@
+@namespace Platformus.Core.Admin.Components
+@typeparam TItem where TItem : class
+
+@RenderLevel(this.roots, 1, "list-group-flush")
+
+@code {
+  /// <summary>All the items of the tree as a flat list.</summary>
+  [Parameter, EditorRequired] public IEnumerable<TItem>? Items { get; set; }
+
+  /// <summary>Returns the key of an item.</summary>
+  [Parameter, EditorRequired] public Func<TItem, object> Key { get; set; } = default!;
+
+  /// <summary>Returns the key of the parent item, or null for the top-level items.</summary>
+  [Parameter, EditorRequired] public Func<TItem, object?> ParentKey { get; set; } = default!;
+
+  /// <summary>Returns the position of an item among its siblings.</summary>
+  [Parameter, EditorRequired] public Func<TItem, int> Position { get; set; } = default!;
+
+  /// <summary>Content of an item row (the drag handle is rendered before it).</summary>
+  [Parameter, EditorRequired] public RenderFragment<SortableTreeItem<TItem>> ChildContent { get; set; } = default!;
+
+  /// <summary>Buttons of an item row (e.g. edit and delete), at its right edge.</summary>
+  [Parameter] public RenderFragment<SortableTreeItem<TItem>>? ItemButtons { get; set; }
+
+  /// <summary>Fires when an item row is clicked (e.g. opens the item).</summary>
+  [Parameter] public EventCallback<TItem> OnItemClick { get; set; }
+
+  /// <summary>Fires after the items are dragged, with all the siblings of the moved item in the new order.</summary>
+  [Parameter] public EventCallback<IReadOnlyList<TItem>> OnReorder { get; set; }
+
+  private List<Node> roots = [];
+  private IEnumerable<TItem>? currentItems;
+
+  protected override void OnParametersSet()
+  {
+    // The tree is rebuilt only when the items are (re)loaded, so the order changed by dragging is kept.
+    if (ReferenceEquals(this.Items, this.currentItems)) return;
+
+    this.currentItems = this.Items;
+    this.roots = this.BuildTree();
+  }
+
+  private List<Node> BuildTree()
+  {
+    List<Node> nodes = this.Items?.OrderBy(this.Position).Select(i => new Node(i)).ToList() ?? [];
+    Dictionary<object, Node> nodesByKey = nodes.ToDictionary(n => this.Key(n.Item));
+    List<Node> roots = [];
+
+    foreach (Node node in nodes)
+    {
+      object? parentKey = this.ParentKey(node.Item);
+
+      if (parentKey != null && nodesByKey.TryGetValue(parentKey, out Node? parent))
+        parent.Children.Add(node);
+
+      else roots.Add(node);
+    }
+
+    return roots;
+  }
+
+  private async Task OnNodesReorder(List<Node> nodes, SortableListEventArgs args)
+  {
+    if (args.OldIndex == args.NewIndex) return;
+
+    Node node = nodes[args.OldIndex];
+
+    nodes.RemoveAt(args.OldIndex);
+    nodes.Insert(Math.Min(args.NewIndex, nodes.Count), node);
+    await this.OnReorder.InvokeAsync(nodes.Select(n => n.Item).ToList());
+  }
+
+  private RenderFragment RenderLevel(List<Node> nodes, int depth, string? cssClass) =>
+    @<SortableList TItem="Node" Data="nodes" Class="@cssClass" OnReorder="args => OnNodesReorder(nodes, args)">
+      <ItemTemplate>
+        <div class="sortable-tree-row d-flex align-items-center gap-2" role="@(OnItemClick.HasDelegate ? "button" : null)" @onclick="() => OnItemClick.InvokeAsync(context.Item)">
+          @* Dragging by the handle and the clicks on the buttons don't open the item. *@
+          <span @onclick:stopPropagation="true"><DragHandle /></span>
+          @ChildContent(new SortableTreeItem<TItem>(context.Item, depth))
+          @if (ItemButtons != null)
+          {
+            <div class="ms-auto" @onclick:stopPropagation="true">
+              <Buttons Size="ButtonSize.Small">
+                @ItemButtons(new SortableTreeItem<TItem>(context.Item, depth))
+              </Buttons>
+            </div>
+          }
+        </div>
+        @if (context.Children.Count != 0)
+        {
+          @* Stretches over the paddings of the parent item, so the separators go from edge to edge, the buttons of   *@
+          @* all the levels are aligned, and only the left border shows the nesting (Bootstrap has no negative margin *@
+          @* utilities by default).                                                                                   *@
+          <div class="ps-4 bg-body-tertiary border-top" style="margin: var(--bs-list-group-item-padding-y) calc(-1 * var(--bs-list-group-item-padding-x)) calc(-1 * var(--bs-list-group-item-padding-y));">
+            @RenderLevel(context.Children, depth + 1, "list-group-flush border-start")
+          </div>
+        }
+      </ItemTemplate>
+      <EmptyDataTemplate>
+        <NothingFound />
+      </EmptyDataTemplate>
+    </SortableList>;
+
+  private class Node(TItem item)
+  {
+    public TItem Item { get; } = item;
+    public List<Node> Children { get; } = [];
+  }
+}

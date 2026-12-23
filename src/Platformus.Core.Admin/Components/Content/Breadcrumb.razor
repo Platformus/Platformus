@@ -1,0 +1,31 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The path to the current page (the pages above it), shown above the heading. *@
+@namespace Platformus.Core.Admin.Components
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+@inject NavigationManager NavigationManager
+<nav aria-label="@CoreLocalizer["Breadcrumb"]">
+  <ol class="breadcrumb">
+    @foreach (BreadcrumbItem item in Items)
+    {
+      if (!string.IsNullOrEmpty(item.Url))
+      {
+        <li class="breadcrumb-item"><a href="@NavigationManager.ToAdminUrl(item.Url)">@item.Text</a></li>
+      }
+      else if (item.OnClick.HasDelegate)
+      {
+        <li class="breadcrumb-item"><a href="" @onclick="item.OnClick" @onclick:preventDefault="true">@item.Text</a></li>
+      }
+      else
+      {
+        <li class="breadcrumb-item active" aria-current="page">@item.Text</li>
+      }
+    }
+  </ol>
+</nav>
+
+@code {
+  /// <summary>Items from the top level to the parent of the current page.</summary>
+  [Parameter, EditorRequired] public IEnumerable<BreadcrumbItem> Items { get; set; } = [];
+}

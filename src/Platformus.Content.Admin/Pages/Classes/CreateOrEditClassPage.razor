@@ -1,0 +1,99 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.DataModelManage)]
+@page "/classes/create"
+@page "/classes/{id:int}/edit"
+@inject IApiClient1K<int, Class, ClassFilter> ClassApiClient
+@inject NavNotifier NavNotifier
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<PageTitle>@(Id == null ? ContentLocalizer["Classes.CreateClass.Title"] : ContentLocalizer["Classes.EditClass.Title"])</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@(Id == null ? ContentLocalizer["Classes.CreateClass.Title"] : ContentLocalizer["Classes.EditClass.Title"])" />
+<LoadingContent IsLoaded="IsLoaded">
+  <PageForm Model="Class" OnValidSubmit="OnValidSubmit">
+    <SegmentedField DisplayName="@ContentLocalizer["Classes.Objects"]" @bind-Value="Class.IsSingleton" @bind-Value:after="FillSlug">
+      <SegmentedControlOption Value="false" Text="@ContentLocalizer["Classes.Objects.Many"]" />
+      <SegmentedControlOption Value="true" Text="@ContentLocalizer["Classes.Objects.One"]" />
+    </SegmentedField>
+    <TextField DisplayName="@CoreLocalizer["Name"]" @bind-Value="Class.Name" @bind-Value:after="OnNameChanged" />
+    @if (!Class.IsSingleton)
+    {
+      <TextField DisplayName="@ContentLocalizer["Classes.PluralName"]" @bind-Value="Class.PluralName" @bind-Value:after="FillSlug" />
+    }
+    <TextField DisplayName="@CoreLocalizer["Code"]" @bind-Value="Class.Code" />
+    <TextField DisplayName="@ContentLocalizer["Classes.Slug"]" LabelHint="@ContentLocalizer["Classes.Slug.Hint"]" @bind-Value="Class.Slug" />
+    <Heading Level="2" Text="@ContentLocalizer["Classes.Menu"]" />
+    <CheckboxField DisplayName="@ContentLocalizer["Classes.ShowInMenu"]" HelpText="@ContentLocalizer[Class.IsSingleton ? "Classes.ShowInMenu.Singleton.Hint" : "Classes.ShowInMenu.Hint"]" @bind-Value="Class.IsShownInMenu" />
+    @if (Class.IsShownInMenu)
+    {
+      <IconField DisplayName="@ContentLocalizer["Classes.Icon"]" @bind-Value="Class.Icon" />
+      <TextField DisplayName="@ContentLocalizer["Classes.Group"]" placeholder="@ContentLocalizer["Classes.Group.Placeholder"]" @bind-Value="Class.Group" />
+      <NumberField TValue="int?" DisplayName="@CoreLocalizer["Position"]" @bind-Value="Class.Position" />
+    }
+    <Buttons>
+      <SaveButton />
+      <CancelButton Url="@($"/classes{(Id == null ? null : $"/{Id}")}")" />
+    </Buttons>
+  </PageForm>
+</LoadingContent>
+
+@code {
+  private readonly AutoFill codeAutoFill = new AutoFill();
+  private readonly AutoFill slugAutoFill = new AutoFill();
+
+  /// <summary>ID of the edited class, or null if a new one is created.</summary>
+  [Parameter] public int? Id { get; set; }
+
+  private Class Class { get; set; } = new();
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/classes", Text = this.ContentLocalizer["Classes"] }];
+
+    if (this.Id == null) return;
+
+    Class? @class = await this.ClassApiClient.GetByIdAsync((int)this.Id, cancellationToken: cancellationToken);
+
+    if (@class == null)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    this.Class = @class;
+    this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/classes/{this.Id}", Text = @class.Name });
+  }
+
+  private async Task OnValidSubmit()
+  {
+    ApiResult<Class> result = this.Id == null
+      ? await this.ClassApiClient.PostAsync(this.Class)
+      : await this.ClassApiClient.PutAsync(this.Class);
+
+    if (!result.IsSucceeded) return;
+
+    this.Id ??= result.Value?.Id;
+    await this.NavNotifier.NotifyChangedAsync();
+    this.NavigationManager.NavigateToAdmin($"/classes/{this.Id}");
+  }
+
+  // Fills the code from the name (e.g. "News article" → "NewsArticle") and the slug of a singleton until they are
+  // changed manually.
+  private void OnNameChanged()
+  {
+    this.Class.Code = this.codeAutoFill.Fill(this.Class.Code, this.Class.Name?.ToCode());
+    this.FillSlug();
+  }
+
+  // Fills the slug from the plural name (e.g. "News articles" → "news-articles"), as it's the segment of the URLs of
+  // the list, or from the name of a singleton, until it's changed manually.
+  private void FillSlug()
+  {
+    this.Class.Slug = this.slugAutoFill.Fill(this.Class.Slug, (this.Class.IsSingleton ? this.Class.Name : this.Class.PluralName)?.ToSlug());
+  }
+}

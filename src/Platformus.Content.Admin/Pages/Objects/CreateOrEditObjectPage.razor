@@ -1,0 +1,323 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize]
+@page "/objects/{classSlug}/create"
+@page "/objects/{classSlug}/{id:int}/edit"
+@using System.Globalization
+@using System.Text.Json
+@using Microsoft.AspNetCore.WebUtilities
+@using Microsoft.Extensions.Primitives
+@inject ICultureCache CultureCache
+@inject IApiClient1K<int, Class, ClassFilter> ClassApiClient
+@inject ObjectApiClient ObjectApiClient
+@inject FileApiClient FileApiClient
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+@* The access is known once the class is loaded. *@
+<AccessGuard IsAllowed="@(!IsLoaded || CanManage)">
+  <PageTitle>@(Id == null ? ContentLocalizer["Objects.CreateObject.Title"] : ContentLocalizer["Objects.EditObject.Title"])</PageTitle>
+
+  <Breadcrumb Items="BreadcrumbItems" />
+  <Heading Text="@(Id == null ? ContentLocalizer["Objects.CreateObject.Title"] : ContentLocalizer["Objects.EditObject.Title"])">
+    <ContextActions>
+      <CultureSelector @bind-Culture="Culture" />
+    </ContextActions>
+  </Heading>
+  <LoadingContent IsLoaded="IsLoaded">
+    @if (Cultures != null && Class != null && EditContext != null)
+    {
+      <PageForm EditContext="EditContext" OnSubmit="OnSubmit">
+        @* Each value is edited by the editor of its member type. *@
+        @foreach (MemberValue value in Values)
+        {
+          Type? editorType = MemberValueEditorBase.GetEditorType(Shared.MemberTypes.Get(value.Member.MemberTypeId)?.EditorId);
+
+          if (editorType != null)
+          {
+            <DynamicComponent Type="editorType" Parameters="GetEditorParameters(value)" />
+          }
+        }
+        <CheckboxField id="isPublished" DisplayName="@ContentLocalizer["Objects.Published"]" @bind-Value="Model.IsPublished" />
+        <Buttons>
+          <SaveButton />
+          <CancelButton Url="@CancelUrl" />
+        </Buttons>
+      </PageForm>
+    }
+  </LoadingContent>
+</AccessGuard>
+
+@code {
+  /// <summary>Slug of the class of the object (e.g. "news-article").</summary>
+  [Parameter] public string? ClassSlug { get; set; }
+
+  /// <summary>ID of the edited object, or null if a new one is created.</summary>
+  [Parameter] public int? Id { get; set; }
+
+  private Class? Class { get; set; }
+
+  // The access to the object depends on the permissions of its class (see ClaimsPrincipalExtensions), so it's checked
+  // after it's loaded.
+  private bool CanManage { get; set; } = true;
+
+  // The model of the form, only the publication status is edited in it.
+  private ObjectForm Model { get; set; } = new();
+
+  // The values of the members in their order.
+  private List<MemberValue> Values { get; set; } = [];
+  private EditContext? EditContext { get; set; }
+  private ValidationMessageStore? ValidationMessageStore { get; set; }
+
+  // The validation errors of the relations and the members with several values by the member IDs (their fields show
+  // them themselves).
+  private Dictionary<int, string> ValueErrors { get; set; } = [];
+  private IEnumerable<Culture>? Cultures { get; set; }
+  private Culture Culture { get; set; } = CultureSelector.DefaultCulture;
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  // The URL of the list the new object is created from, if it's related to an object there (e.g. the posts of a category).
+  private string? RelatedListUrl { get; set; }
+
+  // A singleton class has no list (it opens this form if it has no object yet), so its new object is canceled to the
+  // home page.
+  private string CancelUrl => this.Id != null
+    ? $"/objects/{this.ClassSlug}/{this.Id}"
+    : this.Class?.IsSingleton == true ? "/" : this.RelatedListUrl ?? $"/objects/{this.ClassSlug}";
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [];
+    this.Class = (await this.ClassApiClient.GetAllAsync(
+      new ClassFilter { Slug = new StringFilter { Equals = this.ClassSlug } },
+      sort: "id",
+      inclusions: [new InclusionBuilder<Class>().Add(c => c.Members).Build()], cancellationToken: cancellationToken)
+    )?.FirstOrDefault();
+
+    if (this.Class == null)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    this.CanManage = (await this.GetUserAsync()).CanManageObjects(this.Class.Code);
+
+    if (!this.CanManage) return;
+
+    this.Values = this.Class.Members!.Select(m => new MemberValue(m)).ToList();
+    this.Model = new ObjectForm();
+
+    if (this.Id != null)
+    {
+      ObjectData? @object = await this.ObjectApiClient.GetByIdAsync(this.ClassSlug!, (int)this.Id, "*", cancellationToken);
+
+      if (@object == null)
+      {
+        this.NavigationManager.NotFound();
+        return;
+      }
+
+      await this.ReadObjectAsync(@object, cancellationToken);
+    }
+
+    else this.ApplyQueryRelatedObjects();
+
+    this.Cultures = await this.CultureCache.GetCulturesAsync();
+    this.EditContext = new EditContext(this.Model);
+    this.ValidationMessageStore = new ValidationMessageStore(this.EditContext);
+    this.EditContext.OnFieldChanged += (sender, e) => this.ValidationMessageStore.Clear(e.FieldIdentifier);
+
+    // The object is under the group of the class (e.g. "Studio / FAQ / [Question]"). A singleton class has no list,
+    // so it's named by the name of the class without a link.
+    if (!string.IsNullOrWhiteSpace(this.Class.Group))
+      this.BreadcrumbItems.Add(new BreadcrumbItem { Text = this.Class.Group });
+
+    this.BreadcrumbItems.Add(
+      this.Class.IsSingleton
+        ? new BreadcrumbItem { Text = this.Class.Name }
+        : new BreadcrumbItem { Url = $"/objects/{this.ClassSlug}", Text = this.Class.PluralName }
+    );
+  }
+
+  // Reads the values of the object (in all the cultures), and then loads the files of its images and files to show them.
+  private async Task ReadObjectAsync(ObjectData @object, CancellationToken cancellationToken)
+  {
+    this.Model.IsPublished = @object.IsPublished;
+
+    foreach (MemberValue value in this.Values)
+      value.Read(@object.TryGetValue(value.Member.Code!.ToCamelCase(), out JsonElement element) ? element : null);
+
+    List<string> fileIds = this.Values.SelectMany(v => v.FileIds).Distinct().ToList();
+
+    if (fileIds.Count == 0) return;
+
+    IEnumerable<Core.Api.Dto.File> files = await this.FileApiClient.GetAllAsync(
+      new FileFilter { Id = new StringFilter { In = fileIds } },
+      sort: "id",
+      limit: fileIds.Count,
+      inclusions: [new Inclusion<Core.Api.Dto.File>(f => f.LocalizedFiles)],
+      cancellationToken: cancellationToken
+    ) ?? Enumerable.Empty<Core.Api.Dto.File>();
+
+    Dictionary<string, Core.Api.Dto.File> filesById = files.ToDictionary(f => f.Id);
+
+    foreach (MemberValue value in this.Values)
+      value.SetFiles(filesById);
+  }
+
+  private async Task OnSubmit()
+  {
+    this.ValidationMessageStore!.Clear();
+
+    bool isValid = await this.EditContext!.ValidateAsync();
+
+    if (!this.ValidateValues() || !isValid) return;
+
+    List<string> cultureIds = this.Cultures!.Select(c => c.Id!).ToList();
+    Dictionary<string, object?> values = this.Values.ToDictionary(v => v.Member.Code!.ToCamelCase(), v => v.Write(cultureIds));
+
+    values["isPublished"] = this.Model.IsPublished;
+
+    if (this.Id == null)
+    {
+      ApiResult<ObjectData> result = await this.ObjectApiClient.PostAsync(this.ClassSlug!, values);
+
+      if (!result.IsSucceeded) return;
+
+      this.Id = result.Value?.Id;
+    }
+
+    // All the members are edited, so the object is replaced.
+    else if (!await this.ObjectApiClient.PutAsync(this.ClassSlug!, (int)this.Id, values)) return;
+
+    this.NavigationManager.NavigateToAdmin($"/objects/{this.ClassSlug}/{this.Id}");
+  }
+
+  // Relates the new object to the objects set by the query parameters, the codes of the relation members with the
+  // object IDs (e.g. "?category=5" when a post is created from the posts of a category).
+  private void ApplyQueryRelatedObjects()
+  {
+    Dictionary<string, StringValues> query = QueryHelpers.ParseQuery(new Uri(this.NavigationManager.Uri).Query);
+    List<(Member Member, int ObjectId)> relatedObjects = [];
+
+    foreach (MemberValue value in this.Values.Where(v => Shared.MemberTypes.IsRelation(v.Member.MemberTypeId)))
+    {
+      string? queryValue = query.FirstOrDefault(kvp => string.Equals(kvp.Key, value.Member.Code!.ToCamelCase(), StringComparison.OrdinalIgnoreCase)).Value;
+
+      if (int.TryParse(queryValue, CultureInfo.InvariantCulture, out int objectId))
+      {
+        value.ObjectIds.Add(objectId);
+        relatedObjects.Add((value.Member, objectId));
+      }
+    }
+
+    if (relatedObjects.Count == 1)
+      this.RelatedListUrl = $"/objects/{this.ClassSlug}?{relatedObjects[0].Member.Code!.ToLowerInvariant()}.equals={relatedObjects[0].ObjectId}";
+  }
+
+  // The parameters of the editor of the value (see MemberValueEditorBase).
+  private Dictionary<string, object?> GetEditorParameters(MemberValue value)
+  {
+    return new Dictionary<string, object?> {
+      [nameof(MemberValueEditorBase.Value)] = value,
+      [nameof(MemberValueEditorBase.Culture)] = this.Culture,
+      [nameof(MemberValueEditorBase.ObjectId)] = this.Id,
+      [nameof(MemberValueEditorBase.Error)] = this.ValueErrors.GetValueOrDefault(value.Member.Id),
+      [nameof(MemberValueEditorBase.OnChanged)] = EventCallback.Factory.Create(this, () => this.ValueErrors.Remove(value.Member.Id))
+    };
+  }
+
+  // Checks the values against the member parameters and shows the errors under the fields. If the current culture is
+  // valid, but another one isn't, switches to it. The classes of the related objects are checked by the server.
+  private bool ValidateValues()
+  {
+    bool isValid = true;
+    string? invalidCultureId = null;
+
+    foreach (MemberValue value in this.Values)
+    {
+      Member member = value.Member;
+      string? memberTypeId = member.MemberTypeId;
+      string? parameters = member.Parameters?.ToJsonString();
+
+      // The relations and the members with several values have their own errors: the number of the values, and the
+      // values one by one (e.g. the extensions of the files).
+      if (Shared.MemberTypes.IsRelation(memberTypeId) || member.IsMultiple())
+      {
+        List<string?> values = Shared.MemberTypes.IsRelation(memberTypeId) ? value.ObjectIds.Select(i => (string?)i.ToString(CultureInfo.InvariantCulture)).ToList()
+          : Shared.MemberTypes.IsString(memberTypeId) ? value.Strings.Select(s => (string?)s).ToList()
+          : value.Files.Select(f => (string?)f.Name).ToList();
+
+        Shared.PropertyValueError? valuesError = Domain.Models.PropertyValueValidator.ValidateCount(parameters, values.Count);
+
+        if (valuesError == null && !Shared.MemberTypes.IsRelation(memberTypeId))
+          valuesError = values.Select(v => Domain.Models.PropertyValueValidator.Validate(memberTypeId, parameters, v, null, null)).FirstOrDefault(e => e != null);
+
+        if (valuesError != null)
+        {
+          this.ValueErrors[member.Id] = this.GetErrorMessage(valuesError);
+          isValid = false;
+        }
+
+        continue;
+      }
+
+      if (member.IsLocalizable)
+      {
+        foreach (Culture culture in this.Cultures!)
+        {
+          Shared.PropertyValueError? error = Domain.Models.PropertyValueValidator.Validate(memberTypeId, parameters, value.Localized(culture.Id!).Value, null, null);
+
+          if (error == null) continue;
+
+          this.ValidationMessageStore!.Add(GetFieldIdentifier(value, culture), this.GetErrorMessage(error));
+
+          if (culture.Id == this.Culture.Id)
+            isValid = false;
+
+          else invalidCultureId ??= culture.Id;
+        }
+      }
+
+      else
+      {
+        // The files are checked by their names.
+        string? stringValue = Shared.MemberTypes.IsFile(memberTypeId) ? value.File?.Name ?? (value.FileId == null ? null : $"#{value.FileId}") : value.StringValue;
+        Shared.PropertyValueError? error = Domain.Models.PropertyValueValidator.Validate(memberTypeId, parameters, stringValue, value.DecimalValue, value.DateTimeValue);
+
+        if (error == null) continue;
+
+        this.ValidationMessageStore!.Add(GetFieldIdentifier(value, this.Culture), this.GetErrorMessage(error));
+        isValid = false;
+      }
+    }
+
+    if (isValid && invalidCultureId != null)
+      this.Culture = this.Cultures!.First(c => c.Id == invalidCultureId);
+
+    this.EditContext!.NotifyValidationStateChanged();
+    return isValid && invalidCultureId == null;
+  }
+
+  private string GetErrorMessage(Shared.PropertyValueError error)
+  {
+    return string.Format(this.ContentLocalizer[$"Objects.Validation.{error.Code}"], error.Argument);
+  }
+
+  // Returns the field of the value (the localized one for the given culture if the member is localizable).
+  private static FieldIdentifier GetFieldIdentifier(MemberValue value, Culture culture)
+  {
+    string? memberTypeId = value.Member.MemberTypeId;
+
+    if (value.Member.IsLocalizable)
+      return new FieldIdentifier(value.Localized(culture.Id!), nameof(LocalizedValue.Value));
+
+    string fieldName = Shared.MemberTypes.IsDecimal(memberTypeId) ? nameof(MemberValue.DecimalValue)
+      : Shared.MemberTypes.IsDateTime(memberTypeId) ? nameof(MemberValue.DateTimeValue)
+      : Shared.MemberTypes.IsFile(memberTypeId) ? nameof(MemberValue.FileId)
+      : nameof(MemberValue.StringValue);
+
+    return new FieldIdentifier(value, fieldName);
+  }
+}

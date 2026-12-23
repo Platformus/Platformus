@@ -1,0 +1,33 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A checkbox field of a form with its label, help text, and validation message. *@
+@namespace Platformus.Core.Admin.Components
+@inherits InputCheckbox
+
+<div class="form-check mb-3">
+  <input class="form-check-input @CssClass.ToBootstrapValidationClasses()" id="@this.GetId()" type="checkbox" aria-describedby="@HelpTextId" @bind="@CurrentValue" @attributes="AdditionalAttributes" />
+  @if (!string.IsNullOrWhiteSpace(DisplayName ?? ValueExpression.GetDisplayName()))
+  {
+    <label class="form-check-label" for="@this.GetId()">@(DisplayName ?? ValueExpression.GetDisplayName())</label>
+  }
+  @* The help text is short, so it continues the label after a dash (e.g. "Show in menu — the item shows the plural *@
+  @* name.") rather than going under it. The space before the dash is a margin, as Blazor removes the whitespace    *@
+  @* between the elements.                                                                                          *@
+  @if (!string.IsNullOrEmpty(HelpText))
+  {
+    <span class="text-body-secondary ms-1" id="@HelpTextId">— @HelpText</span>
+  }
+  @if (this.ValueExpression != null)
+  {
+    <ValidationMessage class="invalid-feedback d-block" For=@ValueExpression />
+  }
+</div>
+
+@code {
+  /// <summary>Text after the label explaining the field (from a lowercase letter), or null if there is none.</summary>
+  [Parameter] public string? HelpText { get; set; }
+
+  // The help text is read by the screen readers with the field.
+  private string? HelpTextId => string.IsNullOrEmpty(this.HelpText) ? null : $"{this.GetId()}Help";
+}

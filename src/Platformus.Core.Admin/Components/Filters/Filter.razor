@@ -1,0 +1,191 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The filter of a list by the query parameters. The search box is shown above the list and as the first field of *@
+@* the side panel opened by the Filter button (with the same value), the other fields are only in the panel. The  *@
+@* active fields are shown as the tags next to the button, each one is reset by its cross.                        *@
+@namespace Platformus.Core.Admin.Components
+@implements IDisposable
+@using Microsoft.AspNetCore.WebUtilities
+@using Microsoft.Extensions.Primitives
+@inject NavigationManager NavigationManager
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+<CascadingValue Value="this" Name="Parent" IsFixed="true">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    @if (!string.IsNullOrEmpty(SearchPropertyPath))
+    {
+      <div class="flex-grow-1" style="max-width: 32rem;">
+        <SearchField @bind-Value="SearchValue" OnSearch="Apply" />
+      </div>
+    }
+    @if (!string.IsNullOrEmpty(SearchPropertyPath) || this.FilterFields.Any())
+    {
+      <button type="button" class="btn btn-outline-secondary d-inline-flex align-items-center" @onclick="OnFiltersButtonClick">
+        <i class="bi bi-funnel me-2"></i>@CoreLocalizer["Filter"]
+        @if (this.ActiveFields.Any())
+        {
+          <Badge Type="BadgeType.Primary" IsPill="true" class="ms-2">@this.ActiveFields.Count()</Badge>
+        }
+      </button>
+    }
+    @* The tags are as high as the buttons (they have the same paddings and the transparent border). *@
+    @foreach (IFilterField filterField in this.ActiveFields)
+    {
+      <span class="d-inline-flex align-items-center gap-2 bg-body-secondary rounded-pill" style="padding: 0.375rem 0.75rem; border: var(--bs-border-width) solid transparent;">
+        <span><span class="text-body-secondary">@filterField.Label:</span> @filterField.DisplayValue</span>
+        <button type="button" class="btn-close small" title="@CoreLocalizer["Reset"]" aria-label="@CoreLocalizer["Reset"]" @onclick="() => OnFilterFieldResetClick(filterField)"></button>
+      </span>
+    }
+  </div>
+
+  @* The fields stay rendered while the panel is hidden, so they keep their values. They are in the form, so Enter in *@
+  @* them applies the filter (the button in the footer belongs to the form too).                                   *@
+  <SidePanel @ref="this.sidePanel" Title="@CoreLocalizer["Filter"]" OnClosing="OnPanelClosing">
+    <ChildContent>
+      <form id="@formId" @onsubmit="OnApplyButtonClick" @onsubmit:preventDefault="true">
+        @if (!string.IsNullOrEmpty(SearchPropertyPath))
+        {
+          <div class="mb-3">
+            <label class="form-label" for="filterSearch">@(SearchLabel ?? CoreLocalizer["Search"])</label>
+            <input class="form-control" id="filterSearch" type="text" @bind="SearchValue" @bind:event="oninput" />
+          </div>
+        }
+        @ChildContent
+      </form>
+    </ChildContent>
+    <Footer>
+      <Button Text="@CoreLocalizer["Filters.Apply"]" Color="ButtonColor.Primary" IsSubmit="true" Form="@formId" />
+      <Button Text="@CoreLocalizer["Reset"]" OnClick="OnResetButtonClick" />
+    </Footer>
+  </SidePanel>
+</CascadingValue>
+
+@code {
+  private readonly string formId = $"filter{Guid.NewGuid():N}";
+
+  /// <summary>
+  /// Property the search box filters by (e.g. "name"; the "contains" condition is used).
+  /// If it is not set, there is no search box.
+  /// </summary>
+  [Parameter] public string? SearchPropertyPath { get; set; }
+
+  /// <summary>Label of the search field in the side panel (e.g. "Name"), "Search" by default.</summary>
+  [Parameter] public string? SearchLabel { get; set; }
+
+  /// <summary>Fields shown in the side panel.</summary>
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+
+  internal List<IFilterField> FilterFields { get; set; } = [];
+
+  private SidePanel sidePanel = default!;
+  private string? SearchValue { get; set; }
+  private IEnumerable<IFilterField> ActiveFields => this.FilterFields.Where(f => f.DisplayValue != null);
+  private string SearchQueryParameterName => $"{this.SearchPropertyPath}.contains";
+
+  /// <summary>Adds the field to the filter (the fields call it when they are initialized, including the ones of the other modules).</summary>
+  public void AddFilterField(IFilterField filterField)
+  {
+    this.FilterFields.Add(filterField);
+    this.StateHasChanged();
+  }
+
+  /// <summary>Re-renders the filter (e.g. when the text of the value of a field becomes known).</summary>
+  public void Refresh()
+  {
+    this.StateHasChanged();
+  }
+
+  /// <summary>Returns the value of the query parameter of the current URL (the names are case-insensitive).</summary>
+  public string? GetQueryValue(string name)
+  {
+    foreach (KeyValuePair<string, StringValues> kvp in QueryHelpers.ParseQuery(new Uri(this.NavigationManager.Uri).Query))
+      if (string.Equals(kvp.Key, name, StringComparison.OrdinalIgnoreCase))
+        return kvp.Value.ToString();
+
+    return null;
+  }
+
+  public void Dispose()
+  {
+    this.NavigationManager.LocationChanged -= this.OnLocationChanged;
+  }
+
+  protected override void OnInitialized()
+  {
+    this.NavigationManager.LocationChanged += this.OnLocationChanged;
+    this.ReadSearchValue();
+  }
+
+  private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+  {
+    // The search box and the fields show the filter of the current URL (e.g. after the browser's back button is clicked).
+    this.ReadSearchValue();
+
+    foreach (IFilterField filterField in this.FilterFields)
+      filterField.ReadValues();
+
+    this.InvokeAsync(this.StateHasChanged);
+  }
+
+  private void ReadSearchValue()
+  {
+    this.SearchValue = string.IsNullOrEmpty(this.SearchPropertyPath) ? null : this.GetQueryValue(this.SearchQueryParameterName);
+  }
+
+  private async Task OnFiltersButtonClick()
+  {
+    await this.sidePanel.ShowAsync();
+  }
+
+  private async Task OnApplyButtonClick()
+  {
+    this.Apply();
+    await this.sidePanel.HideAsync();
+  }
+
+  private async Task OnResetButtonClick()
+  {
+    this.SearchValue = null;
+
+    foreach (IFilterField filterField in this.FilterFields)
+      filterField.Reset();
+
+    this.Apply();
+    await this.sidePanel.HideAsync();
+  }
+
+  private void OnFilterFieldResetClick(IFilterField filterField)
+  {
+    filterField.Reset();
+    this.Apply();
+  }
+
+  // The panel is closed without applying the changes, so the fields show the applied values again.
+  private async Task OnPanelClosing()
+  {
+    this.ReadSearchValue();
+
+    foreach (IFilterField filterField in this.FilterFields)
+      filterField.ReadValues();
+
+    await this.sidePanel.HideAsync();
+  }
+
+  // The values of the search box and the fields are put into the URL, so the list is reloaded (from the first page).
+  private void Apply()
+  {
+    // The empty values are removed from the URL, the names are in lowercase as all the URL parameters of the admin
+    // panel.
+    Dictionary<string, object?> parameters = new() { ["offset"] = null };
+
+    if (!string.IsNullOrEmpty(this.SearchPropertyPath))
+      parameters[this.SearchQueryParameterName.ToLowerInvariant()] = string.IsNullOrEmpty(this.SearchValue) ? null : this.SearchValue;
+
+    foreach (IFilterField filterField in this.FilterFields)
+      foreach (KeyValuePair<string, string?> kvp in filterField.GetValues())
+        parameters[kvp.Key.ToLowerInvariant()] = string.IsNullOrEmpty(kvp.Value) ? null : kvp.Value;
+
+    this.NavigationManager.NavigateTo(this.NavigationManager.GetUriWithQueryParameters(parameters));
+  }
+}

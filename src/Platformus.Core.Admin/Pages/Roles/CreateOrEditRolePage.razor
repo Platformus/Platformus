@@ -1,0 +1,69 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.AccessManage)]
+@page "/roles/create"
+@page "/roles/{id:int}/edit"
+@inject IApiClient1K<int, Role, RoleFilter> RoleApiClient
+
+<PageTitle>@(Id == null ? CoreLocalizer["Roles.CreateRole.Title"] : CoreLocalizer["Roles.EditRole.Title"])</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@(Id == null ? CoreLocalizer["Roles.CreateRole.Title"] : CoreLocalizer["Roles.EditRole.Title"])" />
+<LoadingContent IsLoaded="IsLoaded">
+  <PageForm Model="Role" OnValidSubmit="OnValidSubmit">
+    <TextField DisplayName="@CoreLocalizer["Name"]" @bind-Value="Role.Name" @bind-Value:after="OnNameChanged" />
+    <TextField DisplayName="@CoreLocalizer["Code"]" @bind-Value="Role.Code" />
+    <Buttons>
+      <SaveButton />
+      <CancelButton Url="@($"/roles{(Id == null ? null : $"/{Id}")}")" />
+    </Buttons>
+  </PageForm>
+</LoadingContent>
+
+@code {
+  private readonly AutoFill codeAutoFill = new AutoFill();
+
+  /// <summary>ID of the edited role, or null if a new one is created.</summary>
+  [Parameter] public int? Id { get; set; }
+
+  private Role Role { get; set; } = new();
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/roles", Text = this.CoreLocalizer["Roles"] }];
+
+    if (this.Id == null) return;
+
+    Role? role = await this.RoleApiClient.GetByIdAsync((int)this.Id, cancellationToken: cancellationToken);
+
+    if (role == null)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    this.Role = role;
+    this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/roles/{this.Id}", Text = role.Name });
+  }
+
+  private async Task OnValidSubmit()
+  {
+    ApiResult<Role> result = this.Id == null
+      ? await this.RoleApiClient.PostAsync(this.Role)
+      : await this.RoleApiClient.PutAsync(this.Role);
+
+    if (!result.IsSucceeded) return;
+
+    this.Id ??= result.Value?.Id;
+    this.NavigationManager.NavigateToAdmin($"/roles/{this.Id}");
+  }
+
+  // Fills the code from the name (e.g. "Content manager" → "ContentManager") until it's changed manually.
+  private void OnNameChanged()
+  {
+    this.Role.Code = this.codeAutoFill.Fill(this.Role.Code, this.Role.Name?.ToCode());
+  }
+}

@@ -1,0 +1,7 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>The constants shared by the Platformus core and its admin panel: the permissions, the roles, the credential, claim, and image types.</Description>
+  </PropertyGroup>
+
+</Project>

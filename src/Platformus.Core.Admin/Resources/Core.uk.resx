@@ -1,0 +1,600 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    Microsoft ResX Schema
+
+    Version 2.0
+
+    The primary goals of this format is to allow a simple XML format
+    that is mostly human readable. The generation and parsing of the
+    various data types are done through the TypeConverter classes
+    associated with the data types.
+
+    Example:
+
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+
+    There are any number of "resheader" rows that contain simple
+    name/value pairs.
+
+    Each data row contains a name, and value. The row also contains a
+    type or mimetype. Type corresponds to a .NET class that support
+    text/value conversion through the TypeConverter architecture.
+    Classes that don't support this are serialized and stored with the
+    mimetype set.
+
+    The mimetype is used for serialized objects, and tells the
+    ResXResourceReader how to depersist the object. This is currently not
+    extensible. For a given mimetype the value must be set accordingly:
+
+    Note - application/x-microsoft.net.object.binary.base64 is the format
+    that the ResXResourceWriter will generate, however the reader can
+    read any of the formats listed below.
+
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Access" xml:space="preserve">
+    <value>Доступ</value>
+  </data>
+  <data name="AccessDenied.Title" xml:space="preserve">
+    <value>Немає доступу</value>
+  </data>
+  <data name="ApiError" xml:space="preserve">
+    <value>Помилка</value>
+  </data>
+  <data name="Breadcrumb" xml:space="preserve">
+    <value>Навігаційний ланцюжок</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="Configuration" xml:space="preserve">
+    <value>Конфігурація</value>
+  </data>
+  <data name="Configurations" xml:space="preserve">
+    <value>Конфігурації</value>
+  </data>
+  <data name="Credentials" xml:space="preserve">
+    <value>Посвідчення</value>
+  </data>
+  <data name="Cultures" xml:space="preserve">
+    <value>Культури</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Видалити</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Редагувати</value>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>Файли</value>
+  </data>
+  <data name="Filter" xml:space="preserve">
+    <value>Фільтрувати</value>
+  </data>
+  <data name="ResetPassword.Title" xml:space="preserve">
+    <value>Відновлення пароля</value>
+  </data>
+  <data name="Home" xml:space="preserve">
+    <value>Головна</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="Login.Title" xml:space="preserve">
+    <value>Вхід</value>
+  </data>
+  <data name="LogOut" xml:space="preserve">
+    <value>Вийти</value>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>Ні</value>
+  </data>
+  <data name="NotFound.Title" xml:space="preserve">
+    <value>Не знайдено</value>
+  </data>
+  <data name="NothingFound" xml:space="preserve">
+    <value>Нічого не знайдено</value>
+  </data>
+  <data name="Pagination" xml:space="preserve">
+    <value>Посторінкова навігація</value>
+  </data>
+  <data name="Permission" xml:space="preserve">
+    <value>Дозвіл</value>
+  </data>
+  <data name="Permissions" xml:space="preserve">
+    <value>Дозволи</value>
+  </data>
+  <data name="Profile" xml:space="preserve">
+    <value>Профіль</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>Скинути</value>
+  </data>
+  <data name="SetPassword.Title" xml:space="preserve">
+    <value>Встановлення нового пароля</value>
+  </data>
+  <data name="Role" xml:space="preserve">
+    <value>Роль</value>
+  </data>
+  <data name="Roles" xml:space="preserve">
+    <value>Ролі</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Шукати</value>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="Users" xml:space="preserve">
+    <value>Користувачі</value>
+  </data>
+  <data name="Value" xml:space="preserve">
+    <value>Значення</value>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>Так</value>
+  </data>
+  <data name="Table.BulkActions" xml:space="preserve">
+    <value>Дії з вибраними записами</value>
+  </data>
+  <data name="Table.ClearSelection" xml:space="preserve">
+    <value>Скасувати вибір</value>
+  </data>
+  <data name="Table.Items" xml:space="preserve">
+    <value>записів</value>
+  </data>
+  <data name="Table.Of" xml:space="preserve">
+    <value>з</value>
+  </data>
+  <data name="Table.SelectAll" xml:space="preserve">
+    <value>Вибрати всі</value>
+  </data>
+  <data name="Table.Selected" xml:space="preserve">
+    <value>Вибрано: {0}</value>
+  </data>
+  <data name="Calendar.Previous" xml:space="preserve">
+    <value>Попередній</value>
+  </data>
+  <data name="Calendar.Next" xml:space="preserve">
+    <value>Наступний</value>
+  </data>
+  <data name="Calendar.Open" xml:space="preserve">
+    <value>Відкрити календар</value>
+  </data>
+  <data name="Filters.Apply" xml:space="preserve">
+    <value>Застосувати</value>
+  </data>
+  <data name="BulkActions.Done" xml:space="preserve">
+    <value>Виконано для всіх вибраних записів ({0}).</value>
+  </data>
+  <data name="BulkActions.PartiallyDone" xml:space="preserve">
+    <value>Виконано для {0} з {1} записів, для решти не вдалося.</value>
+  </data>
+  <data name="DeleteConfirmation.Message" xml:space="preserve">
+    <value>Цю дію не можна скасувати.</value>
+  </data>
+  <data name="DeleteConfirmation.Title" xml:space="preserve">
+    <value>Видалити запис?</value>
+  </data>
+  <data name="DeleteConfirmation.Several.Title" xml:space="preserve">
+    <value>Видалити вибрані записи ({0})?</value>
+  </data>
+  <data name="ApiError.Failed" xml:space="preserve">
+    <value>Не вдалося виконати запит.</value>
+  </data>
+  <data name="ApiError.BadRequest" xml:space="preserve">
+    <value>Некоректний запит.</value>
+  </data>
+  <data name="ApiError.Forbidden" xml:space="preserve">
+    <value>Доступ заборонено.</value>
+  </data>
+  <data name="ApiError.NotFound" xml:space="preserve">
+    <value>Не знайдено.</value>
+  </data>
+  <data name="ApiError.ServerError" xml:space="preserve">
+    <value>Помилка сервера, спробуйте пізніше.</value>
+  </data>
+  <data name="ApiError.TooLarge" xml:space="preserve">
+    <value>Запит завеликий.</value>
+  </data>
+  <data name="ApiError.Unavailable" xml:space="preserve">
+    <value>Сервер недоступний, перевірте з’єднання та спробуйте ще раз.</value>
+  </data>
+  <data name="AccessDenied.Message" xml:space="preserve">
+    <value>У вас немає дозволів, щоб відкрити цю сторінку.</value>
+  </data>
+  <data name="NotFound.Message" xml:space="preserve">
+    <value>За цією адресою нічого немає.</value>
+  </data>
+  <data name="Themes.Auto" xml:space="preserve">
+    <value>Як у системі</value>
+  </data>
+  <data name="Themes.Dark" xml:space="preserve">
+    <value>Темна</value>
+  </data>
+  <data name="Themes.Light" xml:space="preserve">
+    <value>Світла</value>
+  </data>
+  <data name="Home.AddingWidget" xml:space="preserve">
+    <value>Додавання віджета</value>
+  </data>
+  <data name="Home.AddingWidget.Description" xml:space="preserve">
+    <value>Створіть компонент із вмістом віджета і поверніть його у властивості HomePageWidgets модуля адмінки вашого проєкту (того, що додається в AddPlatformusAdmin).</value>
+  </data>
+  <data name="Home.NoWidgets" xml:space="preserve">
+    <value>Головна сторінка показує віджети застосунку (наприклад, останні замовлення чи статистику), але їх поки немає.</value>
+  </data>
+  <data name="Lists.ViewAll" xml:space="preserve">
+    <value>Переглянути всі</value>
+  </data>
+  <data name="Login.ResetPassword" xml:space="preserve">
+    <value>Відновити пароль</value>
+  </data>
+  <data name="ResetPassword.Hint" xml:space="preserve">
+    <value>Введіть пошту, з якою ви входите, і ми надішлемо посилання для встановлення нового пароля.</value>
+  </data>
+  <data name="ResetPassword.Send" xml:space="preserve">
+    <value>Надіслати посилання</value>
+  </data>
+  <data name="ResetPassword.Sent" xml:space="preserve">
+    <value>Якщо обліковий запис із цією поштою існує, ми надіслали на неї посилання. Перевірте вхідні (і папку «Спам»).</value>
+  </data>
+  <data name="SetPassword.Done" xml:space="preserve">
+    <value>Пароль змінено, увійдіть з новим паролем.</value>
+  </data>
+  <data name="SetPassword.InvalidLink" xml:space="preserve">
+    <value>Посилання неповне. Відкрийте його з листа ще раз або запросіть нове.</value>
+  </data>
+  <data name="SetPassword.RequestNewLink" xml:space="preserve">
+    <value>Запросити нове посилання</value>
+  </data>
+  <data name="SetPassword.Set" xml:space="preserve">
+    <value>Встановити пароль</value>
+  </data>
+  <data name="Profile.ChangeEmail" xml:space="preserve">
+    <value>Змінити пошту</value>
+  </data>
+  <data name="Profile.ChangeEmail.Hint" xml:space="preserve">
+    <value>Ми надішлемо посилання на нову пошту. Пошту буде змінено, щойно ви перейдете за ним.</value>
+  </data>
+  <data name="Profile.ChangePassword" xml:space="preserve">
+    <value>Змінити пароль</value>
+  </data>
+  <data name="Profile.ChangeEmail.Title" xml:space="preserve">
+    <value>Зміна пошти</value>
+  </data>
+  <data name="Profile.ChangePassword.Title" xml:space="preserve">
+    <value>Зміна пароля</value>
+  </data>
+  <data name="Profile.ConfirmEmail" xml:space="preserve">
+    <value>Підтвердити</value>
+  </data>
+  <data name="Profile.ConfirmNewEmail.Hint" xml:space="preserve">
+    <value>Підтвердьте, що хочете входити з цією поштою.</value>
+  </data>
+  <data name="Profile.ConfirmNewEmail.Title" xml:space="preserve">
+    <value>Підтвердження нової пошти</value>
+  </data>
+  <data name="Profile.CurrentPassword" xml:space="preserve">
+    <value>Поточний пароль</value>
+  </data>
+  <data name="Profile.EditProfile.Title" xml:space="preserve">
+    <value>Редагування профілю</value>
+  </data>
+  <data name="Profile.EmailChanged" xml:space="preserve">
+    <value>Пошту змінено, відтепер входьте з нею.</value>
+  </data>
+  <data name="Profile.EmailChangeSent" xml:space="preserve">
+    <value>Ми надіслали посилання на {0}. Перейдіть за ним, щоб підтвердити нову пошту (перевірте й папку «Спам»).</value>
+  </data>
+  <data name="Profile.NewEmail" xml:space="preserve">
+    <value>Нова пошта</value>
+  </data>
+  <data name="Profile.PasswordChanged" xml:space="preserve">
+    <value>Пароль змінено. Тут ви залишаєтеся в системі, а інші сеанси завершено.</value>
+  </data>
+  <data name="Files.Alt" xml:space="preserve">
+    <value>Альтернативний текст</value>
+  </data>
+  <data name="Files.CreateFolder" xml:space="preserve">
+    <value>Створити папку</value>
+  </data>
+  <data name="Files.EditImage" xml:space="preserve">
+    <value>Редагувати зображення</value>
+  </data>
+  <data name="Files.Filename" xml:space="preserve">
+    <value>Ім’я</value>
+  </data>
+  <data name="Files.Folder" xml:space="preserve">
+    <value>Папка</value>
+  </data>
+  <data name="Files.Private" xml:space="preserve">
+    <value>Приватний</value>
+  </data>
+  <data name="Files.Private.Folder" xml:space="preserve">
+    <value>Приватна</value>
+  </data>
+  <data name="Files.Private.Hint" xml:space="preserve">
+    <value>доступний лише тим, хто має доступ до файлів.</value>
+  </data>
+  <data name="Files.Private.Folder.Hint" xml:space="preserve">
+    <value>усе в ній стане приватним і лишиться таким, навіть якщо потім зняти галочку.</value>
+  </data>
+  <data name="Files.Private.Parent.Hint" xml:space="preserve">
+    <value>бо батьківська папка приватна.</value>
+  </data>
+  <data name="Files.GridView" xml:space="preserve">
+    <value>Плитка</value>
+  </data>
+  <data name="Files.NoAlt" xml:space="preserve">
+    <value>Немає альтернативного тексту</value>
+  </data>
+  <data name="Files.Remove" xml:space="preserve">
+    <value>Прибрати</value>
+  </data>
+  <data name="Files.SelectFile" xml:space="preserve">
+    <value>Вибір файлу</value>
+  </data>
+  <data name="Files.SelectFolder" xml:space="preserve">
+    <value>Вибір папки</value>
+  </data>
+  <data name="Files.SelectImage" xml:space="preserve">
+    <value>Вибір зображення</value>
+  </data>
+  <data name="Files.Size" xml:space="preserve">
+    <value>Розмір</value>
+  </data>
+  <data name="Files.Size.Kb" xml:space="preserve">
+    <value>Розмір, КБ</value>
+  </data>
+  <data name="Files.TableView" xml:space="preserve">
+    <value>Таблиця</value>
+  </data>
+  <data name="Files.TooLarge" xml:space="preserve">
+    <value>Файл {0} більший за {1} МБ.</value>
+  </data>
+  <data name="Files.TopLevel" xml:space="preserve">
+    <value>Корінь</value>
+  </data>
+  <data name="Files.Upload" xml:space="preserve">
+    <value>Завантажити</value>
+  </data>
+  <data name="Files.Uploaded" xml:space="preserve">
+    <value>Завантажено</value>
+  </data>
+  <data name="Files.View" xml:space="preserve">
+    <value>Вигляд</value>
+  </data>
+  <data name="Users.CreateUser" xml:space="preserve">
+    <value>Створити користувача</value>
+  </data>
+  <data name="Users.CreateUser.Title" xml:space="preserve">
+    <value>Створення користувача</value>
+  </data>
+  <data name="Users.CredentialIdentifier" xml:space="preserve">
+    <value>Ідентифікатор посвідчення</value>
+  </data>
+  <data name="Users.EditUser.Title" xml:space="preserve">
+    <value>Редагування користувача</value>
+  </data>
+  <data name="Users.FullName" xml:space="preserve">
+    <value>Повне ім’я</value>
+  </data>
+  <data name="Users.Registered" xml:space="preserve">
+    <value>Зареєстрований</value>
+  </data>
+  <data name="Credentials.ApiKeyCopied" xml:space="preserve">
+    <value>Ключ скопійовано в буфер обміну.</value>
+  </data>
+  <data name="Credentials.ApiKeyCreated.Title" xml:space="preserve">
+    <value>API-ключ створено</value>
+  </data>
+  <data name="Credentials.ApiKey.Hint" xml:space="preserve">
+    <value>Ключ генерується під час збереження посвідчення й показується лише один раз. На нього поширюються ролі й дозволи користувача.</value>
+  </data>
+  <data name="Credentials.ApiKeyShownOnce" xml:space="preserve">
+    <value>Скопіюйте ключ зараз і збережіть його в надійному місці. Він не зберігається, тож показати його ще раз не вийде. Якщо ключ втрачено, видаліть посвідчення й створіть нове.</value>
+  </data>
+  <data name="Credentials.CopyApiKey" xml:space="preserve">
+    <value>Скопіювати ключ</value>
+  </data>
+  <data name="Credentials.CreateCredential" xml:space="preserve">
+    <value>Створити посвідчення</value>
+  </data>
+  <data name="Credentials.CreateCredential.Title" xml:space="preserve">
+    <value>Створення посвідчення</value>
+  </data>
+  <data name="Credentials.CredentialType" xml:space="preserve">
+    <value>Тип посвідчення</value>
+  </data>
+  <data name="Credentials.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Credentials.EditCredential.Title" xml:space="preserve">
+    <value>Редагування посвідчення</value>
+  </data>
+  <data name="Credentials.Identifier" xml:space="preserve">
+    <value>Ідентифікатор</value>
+  </data>
+  <data name="CredentialTypes.ApiKey" xml:space="preserve">
+    <value>API-ключ</value>
+  </data>
+  <data name="CredentialTypes.EmailAndPassword" xml:space="preserve">
+    <value>Електронна пошта й пароль</value>
+  </data>
+  <data name="Roles.CreateRole" xml:space="preserve">
+    <value>Створити роль</value>
+  </data>
+  <data name="Roles.CreateRole.Title" xml:space="preserve">
+    <value>Створення ролі</value>
+  </data>
+  <data name="Roles.EditRole.Title" xml:space="preserve">
+    <value>Редагування ролі</value>
+  </data>
+  <data name="Cultures.Code" xml:space="preserve">
+    <value>Двобуквенний код мови (ISO 639‑1)</value>
+  </data>
+  <data name="Cultures.CreateCulture" xml:space="preserve">
+    <value>Створити культуру</value>
+  </data>
+  <data name="Cultures.CreateCulture.Title" xml:space="preserve">
+    <value>Створення культури</value>
+  </data>
+  <data name="Cultures.Default" xml:space="preserve">
+    <value>За замовчуванням</value>
+  </data>
+  <data name="Cultures.UseByDefault" xml:space="preserve">
+    <value>Використовувати за замовчуванням</value>
+  </data>
+  <data name="Cultures.EditCulture.Title" xml:space="preserve">
+    <value>Редагування культури</value>
+  </data>
+  <data name="Configurations.CreateConfiguration" xml:space="preserve">
+    <value>Створити конфігурацію</value>
+  </data>
+  <data name="Configurations.CreateConfiguration.Title" xml:space="preserve">
+    <value>Створення конфігурації</value>
+  </data>
+  <data name="Configurations.EditConfiguration.Title" xml:space="preserve">
+    <value>Редагування конфігурації</value>
+  </data>
+  <data name="Variables.CreateVariable" xml:space="preserve">
+    <value>Створити змінну</value>
+  </data>
+  <data name="Variables.CreateVariable.Title" xml:space="preserve">
+    <value>Створення змінної</value>
+  </data>
+  <data name="Variables.EditVariable.Title" xml:space="preserve">
+    <value>Редагування змінної</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Код</value>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>Тип</value>
+  </data>
+  <data name="Position" xml:space="preserve">
+    <value>Порядок</value>
+  </data>
+  <data name="Select" xml:space="preserve">
+    <value>Вибрати</value>
+  </data>
+  <data name="LogIn" xml:space="preserve">
+    <value>Увійти</value>
+  </data>
+  <data name="Email" xml:space="preserve">
+    <value>Електронна пошта</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Пароль</value>
+  </data>
+  <data name="NewPassword" xml:space="preserve">
+    <value>Новий пароль</value>
+  </data>
+  <data name="NewPasswordConfirmation" xml:space="preserve">
+    <value>Підтвердження нового пароля</value>
+  </data>
+  <data name="Variables.NoValue" xml:space="preserve">
+    <value>значення немає</value>
+  </data>
+  <data name="Profile.ChangeEmail.Send" xml:space="preserve">
+    <value>Надіслати посилання</value>
+  </data>
+  <data name="Profile.ConfirmNewEmail.InvalidLink" xml:space="preserve">
+    <value>Посилання неповне. Відкрийте його з листа ще раз або змініть пошту повторно.</value>
+  </data>
+</root>

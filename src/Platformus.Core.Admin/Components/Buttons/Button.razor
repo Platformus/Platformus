@@ -1,0 +1,62 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A text button: a link if the address is set, a button otherwise. The classes depend on the color and size only *@
+@* (see ButtonCssClass).                                                                                          *@
+@namespace Platformus.Core.Admin.Components
+@inject NavigationManager NavigationManager
+@if (Url == null)
+{
+  <button type="@(IsSubmit ? "submit" : "button")" class="@CssClass" form="@Form" disabled="@IsDisabled" @onclick="OnClick" @ref="element">@Text</button>
+}
+else
+{
+  <a class="@LinkCssClass" href="@NavigationManager.ToAdminUrl(Url)" target="@(IsExternal ? "_blank" : null)" rel="@(IsExternal ? "noopener" : null)" aria-disabled="@(IsDisabled ? "true" : null)" @ref="element">@Text</a>
+}
+
+@code {
+  private ElementReference element;
+
+  /// <summary>Text of the button.</summary>
+  [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+
+  /// <summary>Color. The primary and danger buttons (the main actions) are filled, the other ones are outlined.</summary>
+  [Parameter] public ButtonColor Color { get; set; } = ButtonColor.Secondary;
+
+  /// <summary>Size (e.g. small in a table row).</summary>
+  [Parameter] public ButtonSize Size { get; set; } = ButtonSize.Default;
+
+  /// <summary>Submits the form the button is in.</summary>
+  [Parameter] public bool IsSubmit { get; set; }
+
+  /// <summary>ID of the form the button belongs to if it's outside of it (e.g. in the footer of a side panel).</summary>
+  [Parameter] public string? Form { get; set; }
+
+  /// <summary>Whether the button can't be clicked (e.g. while the action runs).</summary>
+  [Parameter] public bool IsDisabled { get; set; }
+
+  /// <summary>
+  /// Address the button leads to (then it's a link): a path of the admin panel (e.g. "/forms") or an absolute URL; or
+  /// null if it runs the action.
+  /// </summary>
+  [Parameter] public string? Url { get; set; }
+
+  /// <summary>
+  /// Whether the address leads outside the admin panel (e.g. to a page of the website), it opens in a new tab then.
+  /// </summary>
+  [Parameter] public bool IsExternal { get; set; }
+
+  /// <summary>Action the button runs if there is no address.</summary>
+  [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+
+  private string CssClass => ButtonCssClass.Get(this.Color, this.Size);
+
+  // A link can't be disabled by the attribute, so it's disabled by the class.
+  private string LinkCssClass => this.IsDisabled ? $"{this.CssClass} disabled" : this.CssClass;
+
+  /// <summary>Focuses the button (e.g. the safe answer of a dialog).</summary>
+  public ValueTask FocusAsync()
+  {
+    return this.element.FocusAsync();
+  }
+}

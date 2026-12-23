@@ -1,0 +1,19 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits MemberValueEditorBase
+@attribute [MemberValueEditor(Shared.MemberValueEditors.Html)]
+
+@* The editor of HTML (TinyMCE), in the culture of the form if it's localizable. Each culture has its own editor   *@
+@* (it's created again when the culture is changed), as TinyMCE keeps its content if the new value is empty.       *@
+
+@if (Member.IsLocalizable)
+{
+  LocalizedValue localizedValue = Value.Localized(Culture.Id!);
+
+  <TinyMCEField @key="Culture.Id" id="@LocalizedFieldId" DisplayName="@Member.Name" Culture="Culture" @bind-Value="localizedValue.Value" />
+}
+else
+{
+  <TinyMCEField id="@FieldId" DisplayName="@Member.Name" @bind-Value="Value.StringValue" />
+}

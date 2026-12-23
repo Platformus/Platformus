@@ -1,0 +1,18 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The default markup of a form field (see FormViewComponent): the label, the input of the field type (the view named by
+   its ID, e.g. "_TextBox" for "textBox") and the error. The app replaces it with its own "Views/Shared/_Field.cshtml". *@
+@model FieldViewModel
+@{
+  string fieldTypeView = $"_{char.ToUpperInvariant(Model.FieldTypeId[0])}{Model.FieldTypeId[1..]}";
+}
+
+<div class="form__field field @(Model.Error == null ? null : "field--invalid")">
+  <label class="field__label label" for="field@(Model.Code)">@Model.Name</label>
+  <partial name="@fieldTypeView" model="Model" />
+  @if (Model.Error != null)
+  {
+    <div class="field__error">@Model.Error</div>
+  }
+</div>

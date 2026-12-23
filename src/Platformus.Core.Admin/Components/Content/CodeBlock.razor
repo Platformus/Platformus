@@ -1,0 +1,12 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A block of code (e.g. an example of a class or a configuration). The code is a parameter, not the child content, *@
+@* as the spaces and line breaks of the markup would get into it.                                                   *@
+@namespace Platformus.Core.Admin.Components
+<pre class="p-3 bg-body-tertiary border rounded"><code>@Code</code></pre>
+
+@code {
+  /// <summary>Code (e.g. a configuration example), shown as it is.</summary>
+  [Parameter, EditorRequired] public string Code { get; set; } = string.Empty;
+}

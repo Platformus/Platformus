@@ -1,0 +1,11 @@
+﻿@* The view of the "Page" class: the title and the content (plain HTML, written in the rich text editor). *@
+@model PageViewModel
+@{
+  this.ViewBag.Title = this.Model.Title;
+  this.ViewBag.MetaDescription = this.Model.MetaDescription;
+}
+
+<div class="container py-5">
+  <h1 class="mb-4">@Model.Title</h1>
+  @Html.Raw(Model.Content)
+</div>

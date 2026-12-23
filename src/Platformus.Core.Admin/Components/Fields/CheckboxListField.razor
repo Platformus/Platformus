@@ -1,0 +1,56 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A field of a form with a checkbox per option (e.g. the values of a multiple choice). The checked values are kept   *@
+@* in the order they are checked. A checked value that isn't one of the options (e.g. a removed one) is shown too, so *@
+@* it can be unchecked.                                                                                               *@
+@namespace Platformus.Core.Admin.Components
+
+<div class="mb-3">
+  <div class="form-label" id="@idPrefix">@DisplayName</div>
+  <div role="group" aria-labelledby="@idPrefix">
+    @{
+      int index = 0;
+    }
+    @foreach (string option in Options.Concat(Values.Where(v => !Options.Contains(v))))
+    {
+      string id = $"{idPrefix}{index++}";
+
+      <div class="form-check">
+        <input class="form-check-input @(Error == null ? null : "is-invalid")" id="@id" type="checkbox" checked="@Values.Contains(option)" @onchange="() => OnChange(option)" />
+        <label class="form-check-label" for="@id">@option</label>
+      </div>
+    }
+  </div>
+  @if (Error != null)
+  {
+    <div class="invalid-feedback d-block">@Error</div>
+  }
+</div>
+
+@code {
+  private readonly string idPrefix = $"checkboxListField{Guid.NewGuid():N}";
+
+  /// <summary>Label of the field.</summary>
+  [Parameter, EditorRequired] public string DisplayName { get; set; } = string.Empty;
+
+  /// <summary>Options in the order they are shown.</summary>
+  [Parameter, EditorRequired] public IEnumerable<string> Options { get; set; } = [];
+
+  /// <summary>Checked values in the order they are checked. The field changes the list itself.</summary>
+  [Parameter, EditorRequired] public List<string> Values { get; set; } = [];
+
+  /// <summary>Validation error, or null if there is none.</summary>
+  [Parameter] public string? Error { get; set; }
+
+  /// <summary>Fires after a value is checked or unchecked.</summary>
+  [Parameter] public EventCallback OnChanged { get; set; }
+
+  private async Task OnChange(string option)
+  {
+    if (!this.Values.Remove(option))
+      this.Values.Add(option);
+
+    await this.OnChanged.InvokeAsync();
+  }
+}

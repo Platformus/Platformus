@@ -1,0 +1,65 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ConfigurationManage)]
+@page "/cultures/create"
+@page "/cultures/{id}/edit"
+@inject IApiClient1K<string, Culture, CultureFilter> CultureApiClient
+@inject ICultureCache CultureCache
+
+<PageTitle>@(Id == null ? CoreLocalizer["Cultures.CreateCulture.Title"] : CoreLocalizer["Cultures.EditCulture.Title"])</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@(Id == null ? CoreLocalizer["Cultures.CreateCulture.Title"] : CoreLocalizer["Cultures.EditCulture.Title"])" />
+<LoadingContent IsLoaded="IsLoaded">
+  <PageForm Model="Culture" OnValidSubmit="OnValidSubmit">
+    <TextField DisplayName="@CoreLocalizer["Cultures.Code"]" @bind-Value="Culture.Id" />
+    <TextField DisplayName="@CoreLocalizer["Name"]" @bind-Value="Culture.Name" />
+    <CheckboxField DisplayName="@CoreLocalizer["Cultures.UseByDefault"]" @bind-Value="Culture.IsDefault" />
+    <Buttons>
+      <SaveButton />
+      <CancelButton Url="@($"/cultures{(Id == null ? null : $"/{Id}")}")" />
+    </Buttons>
+  </PageForm>
+</LoadingContent>
+
+@code {
+  /// <summary>ID of the edited culture (e.g. "en"), or null if a new one is created.</summary>
+  [Parameter] public string? Id { get; set; }
+
+  private Culture Culture { get; set; } = new();
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/cultures", Text = this.CoreLocalizer["Cultures"] }];
+
+    if (this.Id == null) return;
+
+    Culture? culture = await this.CultureApiClient.GetByIdAsync(this.Id, cancellationToken: cancellationToken);
+
+    if (culture == null)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    this.Culture = culture;
+    this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/cultures/{this.Id}", Text = culture.Name });
+  }
+
+  private async Task OnValidSubmit()
+  {
+    ApiResult<Culture> result = this.Id == null
+      ? await this.CultureApiClient.PostAsync(this.Culture)
+      : await this.CultureApiClient.PutAsync(this.Culture);
+
+    if (!result.IsSucceeded) return;
+
+    // The pages that edit the localized content must see the new or changed culture.
+    this.CultureCache.Clear();
+    this.Id ??= result.Value?.Id;
+    this.NavigationManager.NavigateToAdmin($"/cultures/{this.Id}");
+  }
+}

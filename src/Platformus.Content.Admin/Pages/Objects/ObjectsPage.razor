@@ -1,0 +1,381 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits ListPageBase
+@attribute [Authorize]
+@page "/objects/{classSlug}"
+@using System.Globalization
+@using System.Security.Claims
+@using Microsoft.AspNetCore.WebUtilities
+@using Platformus.Content.Admin.ApiClients
+@inject IApiClient1K<int, Class, ClassFilter> ClassApiClient
+@inject ObjectApiClient ObjectApiClient
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+@* The access is known once the class is loaded. *@
+<AccessGuard IsAllowed="@(!IsLoaded || CanView)">
+  <PageTitle>@(Class == null ? string.Empty : Class.PluralName)</PageTitle>
+
+  <Breadcrumb Items="BreadcrumbItems" />
+  <Heading Text="@(Class == null ? string.Empty : Class.PluralName)">
+    <ContextActions>
+      @if (CanManage)
+      {
+        <CreateActionButton Text="@ContentLocalizer["Objects.CreateObject"]" Url="@CreateUrl" />
+      }
+    </ContextActions>
+  </Heading>
+  @if (Class != null)
+  {
+    @* The filter is re-created for another class, so it has only the fields of its members. *@
+    <Filter @key="@($"filter{Class.Id}")" SearchPropertyPath="@SearchMember?.Code?.ToLowerInvariant()" SearchLabel="@SearchMember?.Name">
+      @foreach (Member member in FilterableMembers.Where(m => m != SearchMember))
+      {
+        string? memberTypeId = member.MemberTypeId;
+
+        @* The objects with several values match if any of them is the selected one. *@
+        if (memberTypeId == Shared.MemberTypes.Choice)
+        {
+          <SelectFilter TValue="string" Label="@member.Name" FilteringPropertyPath="@(member.Code!.ToLowerInvariant())">
+            @foreach (string option in member.GetOptions())
+            {
+              <SelectOption Value="@option" Text="@option" />
+            }
+          </SelectFilter>
+        }
+        else if (Shared.MemberTypes.IsString(memberTypeId))
+        {
+          <TextFilter Label="@member.Name" FilteringPropertyPath="@(member.Code!.ToLowerInvariant())" />
+        }
+        else if (memberTypeId == Shared.MemberTypes.BooleanFlag)
+        {
+          <SelectFilter TValue="string" Label="@member.Name" FilteringPropertyPath="@(member.Code!.ToLowerInvariant())">
+            <SelectOption Value="@("true")" Text="@CoreLocalizer["Yes"]" />
+            <SelectOption Value="@("false")" Text="@CoreLocalizer["No"]" />
+          </SelectFilter>
+        }
+        else if (Shared.MemberTypes.IsDecimal(memberTypeId))
+        {
+          <NumberRangeFilter Label="@member.Name" FilteringPropertyPath="@(member.Code!.ToLowerInvariant())" />
+        }
+        else if (Shared.MemberTypes.IsDateTime(memberTypeId))
+        {
+          <DateRangeFilter Label="@member.Name" FilteringPropertyPath="@(member.Code!.ToLowerInvariant())" />
+        }
+        else if (Shared.MemberTypes.IsRelation(memberTypeId))
+        {
+          <RelationFilter Member="member" />
+        }
+      }
+      <SelectFilter TValue="string" Label="@ContentLocalizer["Objects.Status"]" FilteringPropertyPath="ispublished">
+        <SelectOption Value="@("true")" Text="@ContentLocalizer["Objects.Published"]" />
+        <SelectOption Value="@("false")" Text="@ContentLocalizer["Objects.Draft"]" />
+      </SelectFilter>
+      @* The dates are local, they are converted to the UTC times when the objects are requested *@
+      @* (see ToApiFilters).                                                                     *@
+      <DateRangeFilter Label="@ContentLocalizer["Objects.Created"]" FilteringPropertyPath="@Shared.ObjectFields.Created" />
+      <DateRangeFilter Label="@ContentLocalizer["Objects.Modified"]" FilteringPropertyPath="@Shared.ObjectFields.Modified" />
+    </Filter>
+  }
+  <LoadingContent IsLoaded="IsLoaded">
+    @* The table is created when the class is loaded (the columns are added in the order they are created) and *@
+    @* re-created for another class.                                                                           *@
+    @if (Class != null)
+    {
+      <Table @key="@($"table{Class.Id}")" TItem="ObjectData" Items="Objects" IsSelectable="CanManage" Sort="@DefaultSort" OnRowClick="OnRowClick">
+        <TableColumns>
+          @foreach (Member member in Class.Members!.Where(m => m.IsShownInList))
+          {
+            <TableColumn Title="@member.Name" SortingPropertyPath="@(Shared.MemberTypes.IsSortable(member.MemberTypeId) && !member.IsMultiple() ? member.Code!.ToLowerInvariant() : null)">
+              <CellTemplate>
+                @* The value is shown by the previewer of its member type. *@
+                @if (MemberValuePreviewerBase.GetPreviewerType(Shared.MemberTypes.Get(member.MemberTypeId)?.PreviewerId) is Type previewerType)
+                {
+                  <DynamicComponent Type="previewerType" Parameters="GetPreviewerParameters(member, context)" />
+                }
+              </CellTemplate>
+            </TableColumn>
+          }
+          <TableColumn Title="@ContentLocalizer["Objects.Status"]">
+            <CellTemplate>
+              <PublicationStatusBadge IsPublished="@context.IsPublished" />
+            </CellTemplate>
+          </TableColumn>
+          <TableColumn Title="@ContentLocalizer["Objects.Created"]" SortingPropertyPath="@Shared.ObjectFields.Created">
+            <CellTemplate>
+              @context.Created?.ToShortDateAndTimeString()
+            </CellTemplate>
+          </TableColumn>
+          <TableColumn Title="@ContentLocalizer["Objects.Modified"]" SortingPropertyPath="@Shared.ObjectFields.Modified">
+            <CellTemplate>
+              @context.Modified?.ToShortDateAndTimeString()
+            </CellTemplate>
+          </TableColumn>
+          @if (ReverseRelations.Count != 0)
+          {
+            <TableColumn Title="@ContentLocalizer["Objects.RelatedObjects"]">
+              <CellTemplate>
+                <ReverseRelationLinks ReverseRelations="ReverseRelations" ObjectId="context.Id" />
+              </CellTemplate>
+            </TableColumn>
+          }
+          @if (CanManage)
+          {
+            <ButtonsTableColumn>
+              <EditActionButton Size="ButtonSize.Small" IsIconOnly="true" Url="@($"/objects/{ClassSlug}/{context.Id}/edit")" />
+              <DeleteActionButton Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => DeleteAsync(() => ObjectApiClient.DeleteAsync(ClassSlug!, context.Id))" />
+            </ButtonsTableColumn>
+          }
+        </TableColumns>
+        <BulkActions Context="selectedObjects">
+          <ActionButton Icon="eye" Text="@ContentLocalizer["Objects.Publish"]" Size="ButtonSize.Small" OnClick="() => SetIsPublishedAsync(selectedObjects, true)" />
+          <ActionButton Icon="eye-slash" Text="@ContentLocalizer["Objects.Unpublish"]" Size="ButtonSize.Small" OnClick="() => SetIsPublishedAsync(selectedObjects, false)" />
+          <ActionButton Icon="copy" Text="@ContentLocalizer["Objects.Duplicate"]" Size="ButtonSize.Small" OnClick="() => DuplicateAsync(selectedObjects)" />
+          <DeleteActionButton Size="ButtonSize.Small" OnClick="() => DeleteAsync(selectedObjects, o => ObjectApiClient.DeleteAsync(ClassSlug!, o.Id))" />
+        </BulkActions>
+      </Table>
+    }
+  </LoadingContent>
+</AccessGuard>
+
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  // The query parameters of the list itself, all the other ones are the filters by the member codes.
+  private static readonly string[] ListParameters = ["sort", "offset", "limit"];
+
+  /// <summary>Slug of the class of the objects (e.g. "news-article").</summary>
+  [Parameter] public string? ClassSlug { get; set; }
+
+  private Class? Class { get; set; }
+
+  // The access to the objects depends on the permissions of their class (see ClaimsPrincipalExtensions), so it's
+  // checked after it's loaded.
+  private bool CanView { get; set; } = true;
+  private bool CanManage { get; set; }
+  private IPagedEnumerable<ObjectData>? Objects { get; set; }
+
+  // The titles of the related objects by the IDs of the relation members shown in the list.
+  private Dictionary<int, Dictionary<int, string>> RelatedTitles { get; set; } = [];
+
+  // The relations of the other objects to the objects of the class (e.g. the posts of the categories), shown as links
+  // in the rows.
+  private List<ReverseRelation> ReverseRelations { get; set; } = [];
+
+  // The object the list is filtered by when it's opened from it (e.g. the category of the posts), or null.
+  private (Member Member, Class Class, int ObjectId, string Title)? RelatedObject { get; set; }
+
+  // The new object is related to the object the list is filtered by.
+  private string CreateUrl => this.RelatedObject is { } relatedObject
+    ? $"/objects/{this.ClassSlug}/create?{relatedObject.Member.Code!.ToLowerInvariant()}={relatedObject.ObjectId}"
+    : $"/objects/{this.ClassSlug}/create";
+
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+  private IEnumerable<Member> FilterableMembers => this.Class?.Members?.Where(m => m.IsFilterable && Shared.MemberTypes.IsFilterable(m.MemberTypeId)) ?? [];
+
+  // The first member that can be a title (e.g. a plain text) is filtered by the search box.
+  private Member? SearchMember => this.FilterableMembers.FirstOrDefault(m => Shared.MemberTypes.CanBeTitle(m.MemberTypeId));
+
+  // Only the values shown in the table are loaded (e.g. not the bodies of the articles).
+  private IEnumerable<string> ListFields => this.Class!.Members!
+    .Where(m => m.IsShownInList)
+    .Select(m => m.Code!.ToLowerInvariant())
+    .Concat(new[] { Shared.ObjectFields.IsPublished.ToLowerInvariant(), Shared.ObjectFields.Created, Shared.ObjectFields.Modified });
+
+  // The objects with a title (e.g. the articles) are sorted by it, the other ones (e.g. the orders) from the newest.
+  private string DefaultSort => this.Class?.Members?.FirstOrDefault(m => m.IsTitle && Shared.MemberTypes.IsSortable(m.MemberTypeId) && !m.IsMultiple())?.Code!.ToLowerInvariant()
+    ?? $"-{Shared.ObjectFields.Created}";
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [];
+
+    Class? @class = (await this.ClassApiClient.GetAllAsync(
+      new ClassFilter { Slug = new StringFilter { Equals = this.ClassSlug } },
+      sort: "id",
+      inclusions: [new InclusionBuilder<Class>().Add(c => c.Members).Build()],
+      cancellationToken: cancellationToken
+    ))?.FirstOrDefault();
+
+    if (@class == null)
+    {
+      this.Class = null;
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    ClaimsPrincipal user = await this.GetUserAsync();
+
+    this.CanView = user.CanViewObjects(@class.Code);
+    this.CanManage = user.CanManageObjects(@class.Code);
+
+    // The list is under the group of the class (e.g. "Studio / [FAQ]").
+    if (!string.IsNullOrWhiteSpace(@class.Group))
+      this.BreadcrumbItems.Add(new BreadcrumbItem { Text = @class.Group });
+
+    if (!this.CanView) return;
+
+    // A singleton class (e.g. the home page) has no list: its object is opened right away (or created if there is none).
+    if (@class.IsSingleton && await this.OpenSingleObjectAsync(@class, cancellationToken)) return;
+
+    // The table columns are added once, so the reverse relations are loaded before the table is shown.
+    if (@class.Id != this.Class?.Id)
+      this.ReverseRelations = await this.ObjectApiClient.GetReverseRelationsAsync(@class, cancellationToken);
+
+    this.Class = @class;
+
+    Dictionary<string, string?> filters = QueryHelpers.ParseQuery(new Uri(this.NavigationManager.Uri).Query)
+      .Where(kvp => !ListParameters.Contains(kvp.Key, StringComparer.OrdinalIgnoreCase))
+      .ToDictionary(kvp => kvp.Key, kvp => (string?)kvp.Value.ToString(), StringComparer.OrdinalIgnoreCase);
+
+    this.Objects = await this.ObjectApiClient.GetAllAsync(this.Class.Slug!, ToApiFilters(filters), this.Sort ?? this.DefaultSort, this.Offset, this.Limit, fields: this.ListFields, cancellationToken: cancellationToken);
+    await this.LoadRelatedTitlesAsync(cancellationToken);
+    await this.LoadRelatedObjectAsync(filters, cancellationToken);
+
+    // The list of the objects of another one is shown under it (e.g. "Categories / News / [Posts]").
+    if (this.RelatedObject is { } relatedObject)
+    {
+      this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/objects/{relatedObject.Class.Slug}", Text = relatedObject.Class.PluralName ?? relatedObject.Class.Name });
+      this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/objects/{relatedObject.Class.Slug}/{relatedObject.ObjectId}", Text = relatedObject.Title });
+    }
+  }
+
+  // Finds the object the list is filtered by, if it's filtered by a single related object (e.g. "category.equals=5").
+  private async Task LoadRelatedObjectAsync(Dictionary<string, string?> filters, CancellationToken cancellationToken)
+  {
+    this.RelatedObject = null;
+
+    List<(Member Member, string? Value)> relationFilters = this.Class!.Members!
+      .Where(m => Shared.MemberTypes.IsRelation(m.MemberTypeId))
+      .Select(m => (Member: m, Value: filters.GetValueOrDefault($"{m.Code}.equals")))
+      .Where(f => !string.IsNullOrEmpty(f.Value))
+      .ToList();
+
+    if (relationFilters.Count != 1 || !int.TryParse(relationFilters[0].Value, CultureInfo.InvariantCulture, out int objectId))
+      return;
+
+    Member member = relationFilters[0].Member;
+    Class? relatedClass = await this.ObjectApiClient.GetRelatedClassAsync(member, cancellationToken);
+
+    if (relatedClass == null) return;
+
+    Dictionary<int, string> titles = await this.ObjectApiClient.GetTitlesAsync(relatedClass, [objectId], cancellationToken: cancellationToken);
+
+    if (titles.TryGetValue(objectId, out string? title))
+      this.RelatedObject = (member, relatedClass, objectId, title);
+  }
+
+  // The parameters of the previewer of the value of the member (see MemberValuePreviewerBase).
+  private Dictionary<string, object?> GetPreviewerParameters(Member member, ObjectData @object)
+  {
+    return new Dictionary<string, object?> {
+      [nameof(MemberValuePreviewerBase.Member)] = member,
+      [nameof(MemberValuePreviewerBase.Object)] = @object,
+      [nameof(MemberValuePreviewerBase.RelatedTitles)] = this.RelatedTitles.GetValueOrDefault(member.Id) ?? []
+    };
+  }
+
+  // Loads the titles of the related objects of the page, a request per relation column.
+  private async Task LoadRelatedTitlesAsync(CancellationToken cancellationToken)
+  {
+    this.RelatedTitles = [];
+
+    if (this.Objects == null) return;
+
+    foreach (Member member in this.Class!.Members!.Where(m => m.IsShownInList && Shared.MemberTypes.IsRelation(m.MemberTypeId)))
+    {
+      Class? relatedClass = await this.ObjectApiClient.GetRelatedClassAsync(member, cancellationToken);
+
+      if (relatedClass != null)
+        this.RelatedTitles[member.Id] = await this.ObjectApiClient.GetTitlesAsync(relatedClass, this.Objects.SelectMany(o => o.GetRelatedObjectIds(member)), cancellationToken: cancellationToken);
+    }
+  }
+
+  // Converts the date filters to the times the API compares, so the whole days are included (the "to" one is the end of
+  // the day). The moments (the creation, the last change, and the date and time members) are in UTC, so the local days
+  // (e.g. "created.to=2026-10-21") become UTC times. The date members are the days of the calendar, so they stay as
+  // they are (e.g. "day.to=2026-10-21" includes the day).
+  // The related objects are comma-separated in the URL of the list (e.g. "tags.in=3,7", see RelationFilter), and the
+  // API takes the lists repeated ("tags.in=3&tags.in=7").
+  private List<KeyValuePair<string, string?>> ToApiFilters(Dictionary<string, string?> filters)
+  {
+    Dictionary<string, string?> result = new Dictionary<string, string?>(filters, StringComparer.OrdinalIgnoreCase);
+
+    IEnumerable<string> momentFields = this.FilterableMembers
+      .Where(m => m.MemberTypeId == Shared.MemberTypes.DateTime)
+      .Select(m => m.Code!.ToLowerInvariant())
+      .Concat([Shared.ObjectFields.Created, Shared.ObjectFields.Modified]);
+
+    foreach (string field in momentFields)
+    {
+      if (TryParseDate(result.GetValueOrDefault($"{field}.from"), out DateOnly from))
+        result[$"{field}.from"] = ToUniversalTime(from).ToString("O", CultureInfo.InvariantCulture);
+
+      if (TryParseDate(result.GetValueOrDefault($"{field}.to"), out DateOnly to))
+        result[$"{field}.to"] = ToUniversalTime(to.AddDays(1)).AddTicks(-1).ToString("O", CultureInfo.InvariantCulture);
+    }
+
+    HashSet<string> listKeys = (this.Class?.Members ?? [])
+      .Where(m => Shared.MemberTypes.IsRelation(m.MemberTypeId))
+      .SelectMany(m => new[] { $"{m.Code}.in", $"{m.Code}.notIn" })
+      .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    return result
+      .SelectMany(f => listKeys.Contains(f.Key) && f.Value != null
+        ? f.Value.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(v => new KeyValuePair<string, string?>(f.Key, v))
+        : [f])
+      .ToList();
+  }
+
+  // The objects that already have the status are skipped (they are counted as done).
+  private Task SetIsPublishedAsync(IReadOnlyList<ObjectData> objects, bool isPublished)
+  {
+    return this.RunBulkActionAsync(
+      this.ContentLocalizer[isPublished ? "Objects.Publish" : "Objects.Unpublish"],
+      objects,
+      async o => o.IsPublished == isPublished || await this.ObjectApiClient.SetIsPublishedAsync(this.ClassSlug!, o.Id, isPublished)
+    );
+  }
+
+  // The copies are drafts, so they can be checked before they are published.
+  private Task DuplicateAsync(IReadOnlyList<ObjectData> objects)
+  {
+    return this.RunBulkActionAsync(
+      this.ContentLocalizer["Objects.Duplicate"],
+      objects,
+      async o => (await this.ObjectApiClient.DuplicateAsync(this.Class!, o.Id)).IsSucceeded
+    );
+  }
+
+  // Opens the page of the object of the singleton class, or the form of a new one if there is none yet.
+  // Returns false if there is nothing to open (no object, and it can't be created), then the empty list is shown.
+  private async Task<bool> OpenSingleObjectAsync(Class @class, CancellationToken cancellationToken)
+  {
+    ObjectData? @object = (await this.ObjectApiClient.GetAllAsync(@class.Slug!, new Dictionary<string, string?>(), limit: 1, fields: [Shared.ObjectFields.Id], cancellationToken: cancellationToken))?.FirstOrDefault();
+    string? url = @object == null
+      ? this.CanManage ? $"/objects/{@class.Slug}/create" : null
+      : $"/objects/{@class.Slug}/{@object.Id}";
+
+    if (url == null)
+      return false;
+
+    this.NavigationManager.NavigateToAdmin(url, replace: true);
+    return true;
+  }
+
+  private void OnRowClick(ObjectData @object)
+  {
+    this.NavigationManager.NavigateToAdmin($"/objects/{this.ClassSlug}/{@object.Id}");
+  }
+
+  private static bool TryParseDate(string? value, out DateOnly date)
+  {
+    return DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+  }
+
+  // The start of the local day in UTC.
+  private static DateTime ToUniversalTime(DateOnly date)
+  {
+    return DateTime.SpecifyKind(date.ToDateTime(TimeOnly.MinValue), DateTimeKind.Local).ToUniversalTime();
+  }
+}

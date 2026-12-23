@@ -1,0 +1,93 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A filter field by a number range (from and to). The values can be typed in other units than the property has     *@
+@* (e.g. the sizes in kilobytes, see Multiplier).                                                                   *@
+@namespace Platformus.Core.Admin.Components
+@implements IFilterField
+@using System.Globalization
+
+<div class="mb-3">
+  <label class="form-label" for="@FilteringPropertyPath">@Label</label>
+  <div class="d-flex align-items-center gap-2">
+    <input class="form-control" id="@FilteringPropertyPath" type="number" step="any" @bind="FromValue" />
+    <span class="text-body-secondary">–</span>
+    <input class="form-control" type="number" step="any" @bind="ToValue" />
+  </div>
+</div>
+
+@code {
+  /// <summary>Filter the field belongs to.</summary>
+  [CascadingParameter(Name = "Parent")] public Filter Parent { get; set; } = default!;
+
+  /// <summary>Label of the field (it's also shown in the active filters).</summary>
+  [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+  /// <summary>Property path the items are filtered by (e.g. "name").</summary>
+  [Parameter, EditorRequired] public string FilteringPropertyPath { get; set; } = string.Empty;
+
+  /// <summary>
+  /// Number the typed values are multiplied by (e.g. 1024 for the sizes in bytes typed in kilobytes). The values are
+  /// rounded to the whole numbers then, as such properties are usually whole.
+  /// </summary>
+  [Parameter] public decimal Multiplier { get; set; } = 1;
+
+  public string? DisplayValue => string.IsNullOrEmpty(this.FromValue) && string.IsNullOrEmpty(this.ToValue) ? null : $"{this.FromValue} – {this.ToValue}".Trim();
+
+  // The number inputs use the invariant format (e.g. "1.5"), so the values are passed as they are.
+  private string? FromValue { get; set; }
+  private string? ToValue { get; set; }
+  private string FromQueryParameterName => $"{this.FilteringPropertyPath}.from";
+  private string ToQueryParameterName => $"{this.FilteringPropertyPath}.to";
+
+  public IReadOnlyDictionary<string, string?> GetValues()
+  {
+    return new Dictionary<string, string?>
+    {
+      { this.FromQueryParameterName, this.ToQueryValue(this.FromValue) },
+      { this.ToQueryParameterName, this.ToQueryValue(this.ToValue) }
+    };
+  }
+
+  public void ReadValues()
+  {
+    this.ReadNumbers();
+    this.StateHasChanged();
+  }
+
+  public void Reset()
+  {
+    this.FromValue = null;
+    this.ToValue = null;
+    this.StateHasChanged();
+  }
+
+  protected override void OnInitialized()
+  {
+    this.Parent?.AddFilterField(this);
+    this.ReadNumbers();
+  }
+
+  private void ReadNumbers()
+  {
+    this.FromValue = this.FromQueryValue(this.Parent?.GetQueryValue(this.FromQueryParameterName));
+    this.ToValue = this.FromQueryValue(this.Parent?.GetQueryValue(this.ToQueryParameterName));
+  }
+
+  private string? ToQueryValue(string? value)
+  {
+    if (this.Multiplier == 1 || !decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal number))
+      return value;
+
+    return Math.Round(number * this.Multiplier).ToString(CultureInfo.InvariantCulture);
+  }
+
+  // The values in the other units are shown with up to two decimals (e.g. "1.5" for 1536 bytes in kilobytes).
+  private string? FromQueryValue(string? value)
+  {
+    if (this.Multiplier == 1 || !decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal number))
+      return value;
+
+    return (number / this.Multiplier).ToString("0.##", CultureInfo.InvariantCulture);
+  }
+}

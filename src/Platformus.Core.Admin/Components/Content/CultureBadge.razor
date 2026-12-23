@@ -1,0 +1,11 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The culture of a localized value (e.g. "en" before a field label or an alternative text). *@
+@namespace Platformus.Core.Admin.Components
+<Badge class="me-1">@CultureId</Badge>
+
+@code {
+  /// <summary>ID of the culture (e.g. "en").</summary>
+  [Parameter, EditorRequired] public string? CultureId { get; set; }
+}

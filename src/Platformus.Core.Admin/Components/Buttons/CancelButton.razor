@@ -1,0 +1,12 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The button that cancels the editing and goes to the address (e.g. back to the viewed item). *@
+@namespace Platformus.Core.Admin.Components
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+<Button Text="@CoreLocalizer["Cancel"]" Url="@Url" />
+
+@code {
+  /// <summary>Address the button leads to (e.g. the viewed item or the list).</summary>
+  [Parameter, EditorRequired] public string Url { get; set; } = string.Empty;
+}

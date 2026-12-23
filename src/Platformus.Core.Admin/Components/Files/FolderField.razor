@@ -1,0 +1,106 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The field of a folder of the file manager: shows its path, and the folder is selected in the file selector (where *@
+@* it can be created too). The value is the ID of the folder, or null for the top level. The files permissions are   *@
+@* needed to load and select the folders.                                                                            *@
+@namespace Platformus.Core.Admin.Components
+@using System.Diagnostics.CodeAnalysis
+@inherits InputBase<string?>
+@inject FileApiClient FileApiClient
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+<div class="mb-3">
+  @if (!string.IsNullOrWhiteSpace(DisplayName ?? ValueExpression!.GetDisplayName()))
+  {
+    <label class="form-label" for="@this.GetId()">@(DisplayName ?? ValueExpression!.GetDisplayName())</label>
+  }
+  <div class="d-flex align-items-center gap-2 mb-2">
+    @if (CurrentValue == null)
+    {
+      <i class="bi bi-folder2 text-body-tertiary"></i>
+      <span class="text-body-secondary">@CoreLocalizer["Files.TopLevel"]</span>
+    }
+    else if (Folder == null)
+    {
+      @* Only the ID is shown if the folder isn't loaded (e.g. it's deleted, or there is no permission). *@
+      <span class="text-body-secondary">#@CurrentValue</span>
+    }
+    else
+    {
+      <i class="bi bi-folder-fill text-warning"></i>
+      <span class="text-break">@FolderPath</span>
+      <PrivateFileIcon File="Folder" />
+    }
+  </div>
+  <div class="d-flex flex-wrap gap-2" id="@this.GetId()" aria-describedby="@(string.IsNullOrEmpty(HelpText) ? null : $"{this.GetId()}Help")">
+    <ActionButton Icon="folder2-open" Text="@CoreLocalizer["Select"]" Size="ButtonSize.Small" OnClick="SelectAsync" />
+    @if (CurrentValue != null)
+    {
+      <ActionButton Icon="x-lg" Text="@CoreLocalizer["Files.Remove"]" Color="ButtonColor.Danger" Size="ButtonSize.Small" OnClick="() => SetFolderAsync(null)" />
+    }
+  </div>
+  @if (!string.IsNullOrEmpty(HelpText))
+  {
+    <div class="form-text" id="@($"{this.GetId()}Help")">@HelpText</div>
+  }
+  @if (this.ValueExpression != null)
+  {
+    <ValidationMessage class="invalid-feedback d-block" For=@ValueExpression />
+  }
+</div>
+
+<FileSelector @ref="fileSelector" />
+
+@code {
+  /// <summary>Text under the field that explains its value, or null if there is none.</summary>
+  [Parameter] public string? HelpText { get; set; }
+
+  // The folder of the value, or null if it's the top level or the folder isn't loaded.
+  private File? Folder { get; set; }
+
+  // Path of the folder by the names of the folders above it (e.g. "/products/shoes").
+  private string? FolderPath { get; set; }
+
+  private FileSelector fileSelector = default!;
+  private string? loadedFolderId;
+
+  protected override async Task OnParametersSetAsync()
+  {
+    // The folder is loaded only when the value is changed outside (e.g. the edited member is loaded).
+    if (this.CurrentValue != this.loadedFolderId)
+    {
+      this.loadedFolderId = this.CurrentValue;
+      await this.LoadFolderAsync(this.CurrentValue == null ? null : await this.FileApiClient.GetByIdAsync(this.CurrentValue));
+    }
+  }
+
+  protected override bool TryParseValueFromString(string? value, out string? result, [NotNullWhen(false)] out string? validationErrorMessage)
+  {
+    // The value is set by the selection only, not as a text.
+    result = null;
+    validationErrorMessage = "The value can't be set as a text";
+    return false;
+  }
+
+  private async Task SelectAsync()
+  {
+    File? folder = await this.fileSelector.SelectFolderAsync(this.Folder?.Id);
+
+    if (folder != null)
+      await this.SetFolderAsync(folder);
+  }
+
+  private async Task SetFolderAsync(File? folder)
+  {
+    await this.LoadFolderAsync(folder);
+    this.loadedFolderId = folder?.Id;
+    this.CurrentValue = folder?.Id;
+  }
+
+  private async Task LoadFolderAsync(File? folder)
+  {
+    this.Folder = folder;
+    this.FolderPath = folder == null ? null : $"/{string.Join('/', [.. (await this.FileApiClient.GetParentFoldersAsync(folder)).Select(f => f.Name), folder.Name])}";
+  }
+}

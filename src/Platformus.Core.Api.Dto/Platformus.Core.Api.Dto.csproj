@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>The DTOs of the Platformus core API (Magicalizer DTOs): the files, the users, the roles, the cultures, and the configurations.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Magicalizer.Api.Dto.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Platformus.Core.Domain.Models\Platformus.Core.Domain.Models.csproj" />
+  </ItemGroup>
+
+</Project>

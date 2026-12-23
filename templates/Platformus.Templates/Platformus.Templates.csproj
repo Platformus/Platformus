@@ -1,0 +1,32 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The version and the package metadata are the ones of the libraries, so the template is published with them. -->
+  <Import Project="..\..\src\Directory.Build.props" />
+
+  <PropertyGroup>
+    <PackageId>Platformus.Templates</PackageId>
+    <Title>Platformus templates</Title>
+    <Description>The template of a Platformus app (dotnet new platformus): a website with the content managed in the admin panel.</Description>
+    <PackageTags>platformus;cms;template</PackageTags>
+    <PackageType>Template</PackageType>
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeSymbols>false</IncludeSymbols>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- The template has the files the packages usually exclude (e.g. ".template.config" and ".gitignore"). -->
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="content\**" Exclude="content\**\bin\**;content\**\obj\**;content\**\*.db*;content\**\files\**" PackagePath="content\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- The template references the packages of the same version, so it's checked before the package is created. -->
+  <Target Name="CheckPlatformusVersion" BeforeTargets="GenerateNuspec">
+    <Error Condition="!$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)content\Platformus.App\PlatformusApp\PlatformusApp.csproj').Contains('Version=&quot;$(Version)&quot;'))" Text="The template must reference the Platformus packages of version $(Version)." />
+  </Target>
+
+</Project>

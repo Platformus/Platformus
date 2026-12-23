@@ -1,0 +1,66 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The field of an image of the file manager (see FileFieldBase): shows its preview, its name, and its alternative *@
+@* texts, which can be edited by the ones who manage the files (they belong to the image, not to the value).       *@
+@namespace Platformus.Core.Admin.Components
+@inherits FileFieldBase
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+<div class="mb-3">
+  @if (!string.IsNullOrWhiteSpace(DisplayName ?? ValueExpression!.GetDisplayName()))
+  {
+    <label class="form-label" for="@this.GetId()">
+      @if (Culture != null)
+      {
+        <CultureBadge CultureId="@Culture!.Id" />
+      }
+      @(DisplayName ?? ValueExpression!.GetDisplayName())
+    </label>
+  }
+  @if (CurrentValue != null)
+  {
+    <div class="mb-2">
+      @if (File == null)
+      {
+        <span class="text-body-secondary">#@CurrentValue</span>
+      }
+      else
+      {
+        <ImageDetails File="File" CultureId="@CultureId">
+          <AuthorizeView Policy="@Shared.Permissions.FilesManage" Context="authorization">
+            <div class="mt-2">
+              <ActionButton Icon="pencil" Text="@CoreLocalizer["Files.EditImage"]" Size="ButtonSize.Small" OnClick="() => fileEditPanel.ShowAsync(File)" />
+            </div>
+          </AuthorizeView>
+        </ImageDetails>
+      }
+    </div>
+  }
+  <div class="d-flex flex-wrap gap-2" id="@this.GetId()">
+    <ActionButton Icon="folder2-open" Text="@CoreLocalizer["Select"]" Size="ButtonSize.Small" OnClick="SelectAsync" />
+    <FileUploadButton Accept="@Accept" Size="ButtonSize.Small" OnUpload="OnUpload" />
+    @if (CurrentValue != null)
+    {
+      <ActionButton Icon="x-lg" Text="@CoreLocalizer["Files.Remove"]" Color="ButtonColor.Danger" Size="ButtonSize.Small" OnClick="RemoveAsync" />
+    }
+  </div>
+  @if (this.ValueExpression != null)
+  {
+    <ValidationMessage class="invalid-feedback d-block" For=@ValueExpression />
+  }
+</div>
+
+<FileSelector @ref="fileSelector" />
+<FileEditPanel @ref="fileEditPanel" IdPrefix="@($"{this.GetId()}File")" OnSaved="SetFileAsync" />
+
+@code {
+  private FileEditPanel fileEditPanel = default!;
+
+  /// <summary>
+  /// Culture of the alternative text (e.g. the one of the culture selector of the form), or null for the current one.
+  /// </summary>
+  [Parameter] public string? CultureId { get; set; }
+
+  protected override bool IsImage => true;
+}

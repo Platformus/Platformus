@@ -1,0 +1,120 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ContentManage)]
+@page "/forms/{formId:int}/fields/create"
+@page "/forms/{formId:int}/fields/{id:int}/edit"
+@inject IApiClient1K<int, Form, FormFilter> FormApiClient
+@inject IApiClient1K<string, FieldType, FieldTypeFilter> FieldTypeApiClient
+@inject IApiClient1K<int, Field, FieldFilter> FieldApiClient
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<PageTitle>@(Id == null ? ContentLocalizer["Fields.CreateField.Title"] : ContentLocalizer["Fields.EditField.Title"])</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@(Id == null ? ContentLocalizer["Fields.CreateField.Title"] : ContentLocalizer["Fields.EditField.Title"])">
+  <ContextActions>
+    <CultureSelector @bind-Culture="Culture" />
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  <PageForm Model="Field" OnValidSubmit="OnValidSubmit">
+    <TextField DisplayName="@CoreLocalizer["Name"]" Culture="Culture" @bind-Value="Field.Localized(Culture.Id!).Name" />
+    <TextField DisplayName="@CoreLocalizer["Code"]" @bind-Value="Field.Code" />
+    <Heading Level="2" Text="@CoreLocalizer["Value"]" />
+    <SelectField DisplayName="@CoreLocalizer["Type"]" ValidationFor="() => Field.FieldType" @bind-Value="FieldTypeId">
+      @if (FieldTypes != null)
+      {
+        foreach (FieldType fieldType in FieldTypes)
+        {
+          <SelectOption Value="@fieldType.Id" Text="@ContentLocalizer[fieldType.Name!]" />
+        }
+      }
+    </SelectField>
+    <CheckboxField DisplayName="@ContentLocalizer["Fields.IsRequired"]" @bind-Value="Field.IsRequired" />
+    @if (FieldTypeId == Shared.FieldTypes.FileUpload)
+    {
+      <TextField DisplayName="@ContentLocalizer["Fields.FileExtensions"]" HelpText="@ContentLocalizer["Fields.FileExtensions.Hint"]" @bind-Value="Field.FileExtensions" />
+    }
+    <Buttons>
+      <SaveButton />
+      <CancelButton Url="@(Id == null ? "/forms" : $"/forms/{FormId}/fields/{Id}")" />
+    </Buttons>
+  </PageForm>
+</LoadingContent>
+
+@code {
+  /// <summary>ID of the form the field belongs to.</summary>
+  [Parameter] public int FormId { get; set; }
+
+  /// <summary>ID of the edited field, or null if a new one is created.</summary>
+  [Parameter] public int? Id { get; set; }
+
+  private Form? Form { get; set; }
+  private Field Field { get; set; } = new();
+  private string? FieldTypeId
+  {
+    get => this.Field.FieldType?.Id;
+
+    set
+    {
+      if (string.IsNullOrEmpty(value))
+        this.Field.FieldType = null;
+
+      else this.Field.FieldType = this.FieldTypes?.FirstOrDefault(ft => ft.Id == value);
+    }
+  }
+
+  private IEnumerable<FieldType>? FieldTypes { get; set; }
+  private Culture Culture { get; set; } = CultureSelector.DefaultCulture;
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/forms", Text = this.ContentLocalizer["Forms"] }];
+    this.Form = await this.FormApiClient.GetByIdAsync(this.FormId, cancellationToken: cancellationToken);
+
+    if (this.Form == null)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    if (this.Id != null)
+    {
+      Field? field = await this.FieldApiClient.GetByIdAsync((int)this.Id, inclusions: [new Inclusion<Field>(f => f.LocalizedFields)], cancellationToken: cancellationToken);
+
+      if (field == null)
+      {
+        this.NavigationManager.NotFound();
+        return;
+      }
+
+      this.Field = field;
+    }
+
+    else
+    {
+      this.Field.Form = new Form { Id = this.FormId };
+    }
+
+    this.FieldTypes = (await this.FieldTypeApiClient.GetAllAsync(sort: "position", limit: 1000, cancellationToken: cancellationToken))?.ToList();
+    this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/forms/{this.FormId}", Text = this.Form.Name });
+
+    if (this.Id != null)
+      this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/forms/{this.FormId}/fields/{this.Id}", Text = this.Field.Localized().Name });
+  }
+
+  private async Task OnValidSubmit()
+  {
+    ApiResult<Field> result = this.Id == null
+      ? await this.FieldApiClient.PostAsync(this.Field)
+      : await this.FieldApiClient.PutAsync(this.Field);
+
+    if (!result.IsSucceeded) return;
+
+    this.Id ??= result.Value?.Id;
+    this.NavigationManager.NavigateToAdmin($"/forms/{this.FormId}/fields/{this.Id}");
+  }
+}

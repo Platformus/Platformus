@@ -1,0 +1,6 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@model FieldViewModel
+
+<textarea class="field__text-area text-area" id="field@(Model.Code)" name="@Model.Code" required="@Model.IsRequired">@Model.Value</textarea>

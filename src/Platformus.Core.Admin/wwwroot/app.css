@@ -1,0 +1,196 @@
+﻿@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+/* The Inter font and slightly larger rounded corners than the Bootstrap defaults. */
+:root {
+  --bs-font-sans-serif: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif;
+  --bs-border-radius: 0.5rem;
+  --bs-border-radius-sm: 0.375rem;
+  --bs-border-radius-lg: 0.75rem;
+  --bs-border-radius-xl: 1rem;
+}
+
+/* The page isn't scrolled under the side panels and the dialogs (they have their own scrollbars). Its scrollbar is
+   hidden then, and the page is padded by its width (see keepScrollbarWidth in app.js), so it doesn't move. */
+html:has(.offcanvas.show, .modal.show) {
+  overflow: hidden;
+  padding-right: var(--scrollbar-width, 0px);
+}
+
+/* The placeholders are lighter than the Bootstrap ones (it sets its color for the .form-control inputs, so they are
+   specified too). */
+::placeholder,
+.form-control::placeholder {
+  color: var(--bs-tertiary-color);
+}
+
+/* The breadcrumb is right above the heading of the page, without a gap. */
+.breadcrumb {
+  margin-bottom: 0 !important;
+}
+
+/* The inputs of the page forms have the same maximum width (or the width of the screen if it is narrower), while the
+   form itself takes the whole width (so the rich text editors, that aren't limited, are wide). */
+.page-form .form-control,
+.page-form .form-select {
+  max-width: 40rem;
+}
+
+/* A field with an addon (e.g. the icon of the icon field) is limited as a whole. */
+.page-form .input-group {
+  max-width: 40rem;
+}
+
+.page-form .input-group .form-control {
+  max-width: none;
+}
+
+/* The column of a hidden widget (e.g. one the user has no permission for) doesn't leave a gap. */
+.home-widgets > .col:empty {
+  display: none;
+}
+
+/* The table headers follow the color theme (the table-light class keeps them light in the dark theme too). */
+.table > thead {
+  --bs-table-bg: var(--bs-tertiary-bg);
+}
+
+/* The last row of a bordered table (of the body or of the footer, e.g. with the total) doesn't need its own bottom
+   border. */
+.table-responsive.border > .table > :last-child > tr:last-child > * {
+  border-bottom-width: 0;
+}
+
+/* The buttons of the vertical groups (e.g. the crosses of the related objects) don't overlap their borders (as
+   Bootstrap does by the negative margin), as they look double at the fractional scales then. */
+.btn-group-vertical > .btn:not(:first-child) {
+  margin-top: 0;
+  border-top-width: 0;
+}
+
+/* The loading spinner is a bit smaller than the Bootstrap one. */
+.loading-spinner .spinner-border {
+  --bs-spinner-width: 1.5rem;
+  --bs-spinner-height: 1.5rem;
+  --bs-spinner-border-width: 0.2em;
+}
+
+/* The options of the select (see Select.razor) are scrolled inside the dropdown menu (between its paddings), so the
+   scrollbar doesn't cover its rounded corners. */
+.select-items {
+  position: relative;
+  max-height: 20rem;
+  overflow-y: auto;
+}
+
+/* The icon of the icon field keeps its width when there is no such icon (e.g. while its name is typed). */
+.icon-field-icon {
+  display: inline-block;
+  width: 1em;
+}
+
+/* The toggle of the date selector (see DateSelector.razor) has the calendar icon instead of the caret. */
+.date-selector-toggle::after {
+  display: none;
+}
+
+/* The calendar (see Calendar.razor) is seven columns of the days of the week, the months and years are three columns
+   in the same width. */
+.calendar {
+  width: 16.5rem;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 2.25rem);
+  gap: 0.125rem;
+}
+
+.calendar-grid-wide {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.calendar-day-of-week {
+  line-height: 2.25rem;
+}
+
+.calendar-day {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.calendar-arrow {
+  width: 2rem;
+  height: 2rem;
+}
+
+/* The columns of the time list (see TimeList.razor) scroll within the height of its container (e.g. next to the
+   calendar). */
+.time-list {
+  width: 6.5rem;
+  min-height: 12rem;
+}
+
+.time-list-12-hour {
+  width: 9.75rem;
+}
+
+.time-list-column {
+  flex: 1;
+  scrollbar-width: thin;
+}
+
+/* The buttons of the calendar and the time list have no background until they are hovered (or pressed), the selected
+   ones are filled, and the current date (month or year) is outlined. */
+.calendar-button,
+.calendar-day,
+.calendar-item,
+.time-list-item {
+  --bs-btn-hover-bg: var(--bs-secondary-bg);
+  --bs-btn-active-color: var(--bs-body-color);
+  --bs-btn-active-bg: var(--bs-secondary-bg);
+  --bs-btn-active-border-color: transparent;
+}
+
+.calendar-day.active,
+.calendar-item.active,
+.time-list-item.active {
+  --bs-btn-active-color: var(--bs-white);
+  --bs-btn-active-bg: var(--bs-primary);
+  --bs-btn-active-border-color: var(--bs-primary);
+}
+
+.calendar-today {
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-border-color: var(--bs-primary);
+  --bs-btn-active-border-color: var(--bs-primary);
+}
+
+/* The handle that drags the items of the sortable lists and tables. */
+.sortable-handle {
+  cursor: grab;
+}
+
+/* The placeholder of the dragged item. */
+.sortable-ghost {
+  opacity: 0.4;
+}
+
+/* The clickable rows of the trees take the whole item (from edge to edge), and they and the clickable headers of the
+   tree nodes are highlighted on hover like the rows of the tables (the shadow covers the background classes too). */
+.list-group-item > .sortable-tree-row[role="button"] {
+  margin: calc(-1 * var(--bs-list-group-item-padding-y)) calc(-1 * var(--bs-list-group-item-padding-x));
+  padding: var(--bs-list-group-item-padding-y) var(--bs-list-group-item-padding-x);
+}
+
+.sortable-tree-row[role="button"]:hover,
+.card-header[role="button"]:hover {
+  box-shadow: inset 0 0 0 100vmax rgba(var(--bs-emphasis-color-rgb), 0.075);
+}
+
+/* The text of a quote list item (see QuoteListItem.razor), e.g. a message, is cut after three lines. */
+.quote-list-item-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

@@ -1,0 +1,29 @@
+﻿@inherits HomePageWidgetBase
+@inject IApiClient1K<int, Booking, BookingFilter> BookingApiClient
+
+@if (!IsHidden)
+{
+  <ListCard Title="New bookings" Icon="calendar-check" ViewAllUrl="/bookings" IsLoaded="IsLoaded" IsEmpty="!Bookings.Any()">
+    @foreach (Booking booking in Bookings)
+    {
+      <ListItem Url="@($"/bookings/{booking.Id}/edit")" Title="@booking.Name" Text="@($"{booking.Date.ToLocalTime():g}, {booking.Guests} guests")" />
+    }
+  </ListCard>
+}
+
+@code {
+  private IEnumerable<Booking> Bookings { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    if (!await this.IsAuthorizedAsync(BookingPermissions.View))
+    {
+      this.IsHidden = true;
+      return;
+    }
+
+    BookingFilter filter = new BookingFilter { IsConfirmed = new BooleanFilter { Equals = false } };
+
+    this.Bookings = await this.BookingApiClient.GetAllAsync(filter, "date", limit: 5, cancellationToken: cancellationToken) ?? Enumerable.Empty<Booking>();
+  }
+}

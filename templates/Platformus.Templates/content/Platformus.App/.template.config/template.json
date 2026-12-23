@@ -1,0 +1,69 @@
+﻿{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Dmitry Sikorsky",
+  "classifications": [ "Web", "CMS", "Platformus" ],
+  "identity": "Platformus.App",
+  "name": "Platformus app",
+  "description": "A website with the content managed in the admin panel: one page class and the welcome page, which can be edited or removed.",
+  "shortName": "platformus",
+  "tags": {
+    "language": "C#",
+    "type": "solution"
+  },
+  "sourceName": "PlatformusApp",
+  "preferNameDirectory": true,
+  "symbols": {
+    "ServerKeyPart1": {
+      "type": "generated",
+      "generator": "guid",
+      "parameters": { "defaultFormat": "N" }
+    },
+    "ServerKeyPart2": {
+      "type": "generated",
+      "generator": "guid",
+      "parameters": { "defaultFormat": "N" }
+    },
+    "ServerKey": {
+      "type": "generated",
+      "generator": "join",
+      "replaces": "SERVER-KEY-PLACEHOLDER",
+      "parameters": {
+        "symbols": [
+          { "type": "ref", "value": "ServerKeyPart1" },
+          { "type": "ref", "value": "ServerKeyPart2" }
+        ],
+        "separator": ""
+      }
+    },
+    "AdministratorPassword": {
+      "type": "generated",
+      "generator": "guid",
+      "replaces": "ADMIN-PASSWORD-22222222-2222-2222-2222-222222222222",
+      "parameters": { "defaultFormat": "N" }
+    },
+    "HttpPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": { "low": 5000, "high": 5300 },
+      "replaces": "5100"
+    },
+    "HttpsPort": {
+      "type": "generated",
+      "generator": "port",
+      "parameters": { "low": 7000, "high": 7300 },
+      "replaces": "7100"
+    }
+  },
+  "sources": [
+    {
+      "modifiers": [
+        { "exclude": [ "**/*.db", "**/*.db-shm", "**/*.db-wal", "**/files/**" ] }
+      ]
+    }
+  ],
+  "primaryOutputs": [
+    { "path": "PlatformusApp/PlatformusApp.csproj" },
+    { "path": "PlatformusApp.Admin/PlatformusApp.Admin.csproj" }
+  ],
+  "postActions": []
+}

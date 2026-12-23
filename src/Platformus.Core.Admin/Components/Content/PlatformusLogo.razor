@@ -1,0 +1,24 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The logo and the name for the navbar: the Platformus ones, or the ones of the brand options (see BrandOptions).   *@
+@* The name is a link if the address is set. There is no wrapper element, so the logo and the name stay the items of *@
+@* the navbar's flex container.                                                                                      *@
+@namespace Platformus.Core.Admin.Components
+@inject Microsoft.Extensions.Options.IOptions<BrandOptions> BrandOptions
+@inject NavigationManager NavigationManager
+
+<img src="@BrandOptions.Value.LogoUrl" alt="@BrandOptions.Value.Name" height="32" />
+@if (Url == null)
+{
+  <span class="navbar-brand">@BrandOptions.Value.Name</span>
+}
+else
+{
+  <a class="navbar-brand" href="@NavigationManager.ToAdminUrl(Url)">@BrandOptions.Value.Name</a>
+}
+
+@code {
+  /// <summary>Address the name leads to (e.g. the home page), or null if it isn't a link.</summary>
+  [Parameter] public string? Url { get; set; }
+}

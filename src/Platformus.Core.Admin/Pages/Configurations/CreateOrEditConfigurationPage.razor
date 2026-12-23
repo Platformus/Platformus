@@ -1,0 +1,71 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ConfigurationManage)]
+@page "/configurations/create"
+@page "/configurations/{id:int}/edit"
+@inject IApiClient1K<int, Configuration, ConfigurationFilter> ConfigurationApiClient
+
+<PageTitle>@(Id == null ? CoreLocalizer["Configurations.CreateConfiguration.Title"] : CoreLocalizer["Configurations.EditConfiguration.Title"])</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@(Id == null ? CoreLocalizer["Configurations.CreateConfiguration.Title"] : CoreLocalizer["Configurations.EditConfiguration.Title"])" />
+<LoadingContent IsLoaded="IsLoaded">
+  <PageForm Model="Configuration" OnValidSubmit="OnValidSubmit">
+    <TextField DisplayName="@CoreLocalizer["Name"]" @bind-Value="Configuration.Name" @bind-Value:after="OnNameChanged" />
+    <TextField DisplayName="@CoreLocalizer["Code"]" @bind-Value="Configuration.Code" />
+    <NumberField DisplayName="@CoreLocalizer["Position"]" @bind-Value="Configuration.Position" />
+    <Buttons>
+      <SaveButton />
+      <CancelButton Url="@($"/configurations{(Id == null ? null : $"/{Id}")}")" />
+    </Buttons>
+  </PageForm>
+</LoadingContent>
+
+@code {
+  private readonly AutoFill codeAutoFill = new AutoFill();
+
+  /// <summary>ID of the edited configuration, or null if a new one is created.</summary>
+  [Parameter] public int? Id { get; set; }
+
+  private Configuration Configuration { get; set; } = new();
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/configurations", Text = this.CoreLocalizer["Configurations"] }];
+
+    if (this.Id != null)
+    {
+      Configuration? configuration = await this.ConfigurationApiClient.GetByIdAsync((int)this.Id, cancellationToken: cancellationToken);
+
+      if (configuration == null)
+      {
+        this.NavigationManager.NotFound();
+        return;
+      }
+
+      this.Configuration = configuration;
+      this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/configurations/{this.Id}", Text = configuration.Name });
+    }
+  }
+
+  private async Task OnValidSubmit()
+  {
+    ApiResult<Configuration> result = this.Id == null
+      ? await this.ConfigurationApiClient.PostAsync(this.Configuration)
+      : await this.ConfigurationApiClient.PutAsync(this.Configuration);
+
+    if (!result.IsSucceeded) return;
+
+    this.Id ??= result.Value?.Id;
+    this.NavigationManager.NavigateToAdmin($"/configurations/{this.Id}");
+  }
+
+  // Fills the code from the name (e.g. "Social networks" → "SocialNetworks") until it's changed manually.
+  private void OnNameChanged()
+  {
+    this.Configuration.Code = this.codeAutoFill.Fill(this.Configuration.Code, this.Configuration.Name?.ToCode());
+  }
+}

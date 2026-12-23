@@ -1,0 +1,19 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A number field of a form with its label and validation message. *@
+@namespace Platformus.Core.Admin.Components
+@inherits InputNumber<TValue>
+@typeparam TValue
+
+<div class="mb-3">
+  @if (!string.IsNullOrWhiteSpace(DisplayName ?? ValueExpression!.GetDisplayName()))
+  {
+    <label class="form-label" for="@this.GetId()">@(DisplayName ?? ValueExpression!.GetDisplayName())</label>
+  }
+  <input class="form-control @CssClass.ToBootstrapValidationClasses()" id="@this.GetId()" type="number" step="any" @bind="@CurrentValue" @attributes="AdditionalAttributes" />
+  @if (this.ValueExpression != null)
+  {
+    <ValidationMessage class="invalid-feedback d-block" For=@ValueExpression />
+  }
+</div>

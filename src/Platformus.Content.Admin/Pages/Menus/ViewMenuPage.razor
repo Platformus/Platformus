@@ -1,0 +1,64 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ContentView)]
+@page "/menus/{id:int}"
+@inject IApiClient1K<int, Menu, MenuFilter> MenuApiClient
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<PageTitle>@Menu?.Name</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@Menu?.Name">
+  <ContextActions>
+    <AuthorizeView Policy="@Shared.Permissions.ContentManage" Context="authorization">
+      <EditActionButton Url="@($"/menus/{Id}/edit")" />
+      <DeleteActionButton OnClick="@(() => DeleteAsync(MenuApiClient, Id, "/menus"))" />
+    </AuthorizeView>
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  @if (Menu != null)
+  {
+    <dl>
+      <dt>
+        @CoreLocalizer["Name"]
+      </dt>
+      <dd>
+        @Menu.Name
+      </dd>
+      <dt>
+        @CoreLocalizer["Code"]
+      </dt>
+      <dd>
+        @Menu.Code
+      </dd>
+      <dt>
+        @ContentLocalizer["Menus.MaxDepth"]
+      </dt>
+      <dd>
+        @Menu.MaxDepth
+      </dd>
+    </dl>
+  }
+</LoadingContent>
+
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  /// <summary>ID of the menu.</summary>
+  [Parameter] public int Id { get; set; }
+
+  private Menu? Menu { get; set; }
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/menus", Text = this.ContentLocalizer["Menus"] }];
+    this.Menu = await this.MenuApiClient.GetByIdAsync(this.Id, cancellationToken: cancellationToken);
+
+    if (this.Menu == null)
+      this.NavigationManager.NotFound();
+  }
+}

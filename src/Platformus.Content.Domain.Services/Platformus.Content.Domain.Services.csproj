@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>The services of the Platformus content: the objects of the classes and their values, the menus, the forms and their submissions, the data model, and the previews of the drafts.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="HtmlSanitizer" />
+    <PackageReference Include="Magicalizer" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Platformus.Content.Data\Platformus.Content.Data.csproj" />
+    <ProjectReference Include="..\Platformus.Content.Domain.Models\Platformus.Content.Domain.Models.csproj" />
+    <ProjectReference Include="..\Platformus.Core.Domain.Services\Platformus.Core.Domain.Services.csproj" />
+  </ItemGroup>
+
+</Project>

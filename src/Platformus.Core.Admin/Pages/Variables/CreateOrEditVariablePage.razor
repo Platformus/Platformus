@@ -1,0 +1,92 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ConfigurationManage)]
+@page "/configurations/{configurationId:int}/variables/create"
+@page "/configurations/{configurationId:int}/variables/{id:int}/edit"
+@inject IApiClient1K<int, Configuration, ConfigurationFilter> ConfigurationApiClient
+@inject IApiClient1K<int, Variable, VariableFilter> VariableApiClient
+
+<PageTitle>@(Id == null ? CoreLocalizer["Variables.CreateVariable.Title"] : CoreLocalizer["Variables.EditVariable.Title"])</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@(Id == null ? CoreLocalizer["Variables.CreateVariable.Title"] : CoreLocalizer["Variables.EditVariable.Title"])" />
+<LoadingContent IsLoaded="IsLoaded">
+  <PageForm Model="Variable" OnValidSubmit="OnValidSubmit">
+    <TextField DisplayName="@CoreLocalizer["Name"]" @bind-Value="Variable.Name" @bind-Value:after="OnNameChanged" />
+    <TextField DisplayName="@CoreLocalizer["Code"]" @bind-Value="Variable.Code" />
+    <TextField DisplayName="@CoreLocalizer["Value"]" @bind-Value="Variable.Value" />
+    <Buttons>
+      <SaveButton />
+      <CancelButton Url="@($"/configurations/{ConfigurationId}{(Id == null ? null : $"/variables/{Id}")}")" />
+    </Buttons>
+  </PageForm>
+</LoadingContent>
+
+@code {
+  private readonly AutoFill codeAutoFill = new AutoFill();
+
+  /// <summary>ID of the configuration the variable belongs to.</summary>
+  [Parameter] public int ConfigurationId { get; set; }
+
+  /// <summary>ID of the edited variable, or null if a new one is created.</summary>
+  [Parameter] public int? Id { get; set; }
+
+  private Configuration? Configuration { get; set; }
+  private Variable Variable { get; set; } = new();
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/configurations", Text = this.CoreLocalizer["Configurations"] }];
+    this.Configuration = await this.ConfigurationApiClient.GetByIdAsync(this.ConfigurationId, cancellationToken: cancellationToken);
+
+    if (this.Configuration == null)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    if (this.Id != null)
+    {
+      Variable? variable = await this.VariableApiClient.GetByIdAsync((int)this.Id, cancellationToken: cancellationToken);
+
+      if (variable == null)
+      {
+        this.NavigationManager.NotFound();
+        return;
+      }
+
+      this.Variable = variable;
+    }
+
+    else
+    {
+      this.Variable.Configuration = new Configuration { Id = this.ConfigurationId };
+    }
+
+    this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/configurations/{this.ConfigurationId}", Text = this.Configuration.Name });
+
+    if (this.Id != null)
+      this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/configurations/{this.ConfigurationId}/variables/{this.Id}", Text = this.Variable.Name });
+  }
+
+  private async Task OnValidSubmit()
+  {
+    ApiResult<Variable> result = this.Id == null
+      ? await this.VariableApiClient.PostAsync(this.Variable)
+      : await this.VariableApiClient.PutAsync(this.Variable);
+
+    if (!result.IsSucceeded) return;
+
+    this.Id ??= result.Value?.Id;
+    this.NavigationManager.NavigateToAdmin($"/configurations/{this.ConfigurationId}/variables/{this.Id}");
+  }
+
+  // Fills the code from the name (e.g. "Sender email" → "SenderEmail") until it's changed manually.
+  private void OnNameChanged()
+  {
+    this.Variable.Code = this.codeAutoFill.Fill(this.Variable.Code, this.Variable.Name?.ToCode());
+  }
+}

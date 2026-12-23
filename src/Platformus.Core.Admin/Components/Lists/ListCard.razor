@@ -1,0 +1,55 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A card with a title, a link to all the items, and a list of some of them (see ListItem and QuoteListItem), e.g. *@
+@* the latest orders on the home page.                                                                             *@
+@namespace Platformus.Core.Admin.Components
+@inject NavigationManager NavigationManager
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+<div class="card h-100">
+  <div class="card-header d-flex align-items-center gap-2 py-3 bg-transparent">
+    @if (!string.IsNullOrWhiteSpace(Icon))
+    {
+      <i class="bi bi-@Icon.Trim()"></i>
+    }
+    <span class="fw-semibold">@Title</span>
+    @if (!string.IsNullOrEmpty(ViewAllUrl))
+    {
+      <a class="ms-auto" href="@NavigationManager.ToAdminUrl(ViewAllUrl)">@CoreLocalizer["Lists.ViewAll"]</a>
+    }
+  </div>
+  @if (!IsLoaded)
+  {
+    <LoadingSpinner />
+  }
+  else if (IsEmpty)
+  {
+    <div class="card-body"><NothingFound /></div>
+  }
+  else
+  {
+    <div class="list-group list-group-flush">
+      @ChildContent
+    </div>
+  }
+</div>
+
+@code {
+  /// <summary>Title (e.g. "Messages").</summary>
+  [Parameter, EditorRequired] public string? Title { get; set; }
+
+  /// <summary>Name of the Bootstrap icon shown before the title (e.g. "envelope"), or null if it has no icon.</summary>
+  [Parameter] public string? Icon { get; set; }
+
+  /// <summary>Path of the page with all the items (e.g. "/objects/messages"), or null if there is no link.</summary>
+  [Parameter] public string? ViewAllUrl { get; set; }
+
+  /// <summary>Whether the items are loaded (a spinner is shown until they are).</summary>
+  [Parameter] public bool IsLoaded { get; set; } = true;
+
+  /// <summary>Shows the "nothing found" message instead of the items.</summary>
+  [Parameter] public bool IsEmpty { get; set; }
+
+  /// <summary>Items (e.g. ListItem components).</summary>
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+}

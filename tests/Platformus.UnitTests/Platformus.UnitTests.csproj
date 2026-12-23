@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Platformus.Content.Api\Platformus.Content.Api.csproj" />
+    <ProjectReference Include="..\..\src\Platformus.Core.Api\Platformus.Core.Api.csproj" />
+    <ProjectReference Include="..\..\src\Platformus.Files\Platformus.Files.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,85 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A time list: the columns of the hours and the minutes (by five, another minute is typed), and of AM and PM if the *@
+@* current culture uses the 12-hour clock. The columns scroll, so it takes the height of its container.              *@
+@namespace Platformus.Core.Admin.Components
+@using System.Globalization
+
+<div class="time-list @(Is12HourClock ? "time-list-12-hour" : null) position-relative">
+  <div class="position-absolute top-0 bottom-0 start-0 end-0 d-flex gap-1">
+    <div class="time-list-column d-flex flex-column gap-1 overflow-y-auto">
+      @foreach (int hour in Hours)
+      {
+        <button type="button" class="time-list-item btn btn-sm @(Value != null && GetShownHour(Value.Value.Hour) == hour ? "active" : null) flex-shrink-0" @onclick="() => OnHourClick(hour)">@hour.ToString(HourFormat, Culture)</button>
+      }
+    </div>
+    <div class="time-list-column d-flex flex-column gap-1 overflow-y-auto">
+      @for (int minute = 0; minute < 60; minute += MinuteStep)
+      {
+        int shownMinute = minute;
+
+        <button type="button" class="time-list-item btn btn-sm @(Value?.Minute == shownMinute ? "active" : null) flex-shrink-0" @onclick="() => OnMinuteClick(shownMinute)">@shownMinute.ToString("00", Culture)</button>
+      }
+    </div>
+    @if (Is12HourClock)
+    {
+      <div class="time-list-column d-flex flex-column gap-1 overflow-y-auto">
+        <button type="button" class="time-list-item btn btn-sm @(Value?.Hour < 12 ? "active" : null) flex-shrink-0" @onclick="() => OnHalfOfDayClick(isAfternoon: false)">@Culture.DateTimeFormat.AMDesignator</button>
+        <button type="button" class="time-list-item btn btn-sm @(Value?.Hour >= 12 ? "active" : null) flex-shrink-0" @onclick="() => OnHalfOfDayClick(isAfternoon: true)">@Culture.DateTimeFormat.PMDesignator</button>
+      </div>
+    }
+  </div>
+</div>
+
+@code {
+  private const int MinuteStep = 5;
+
+  /// <summary>Selected time. It's changed by the selector, so it's bound (<c>@bind-Value</c>).</summary>
+  [Parameter] public TimeOnly? Value { get; set; }
+
+  /// <summary>Fires when a time is selected.</summary>
+  [Parameter] public EventCallback<TimeOnly?> ValueChanged { get; set; }
+
+  private static CultureInfo Culture => CultureInfo.CurrentCulture;
+
+  // The 12-hour clock is used if the short time of the culture has it (e.g. "h:mm tt") and the halves of the day have
+  // names.
+  private static bool Is12HourClock => Culture.DateTimeFormat.ShortTimePattern.Contains('h') && !string.IsNullOrEmpty(Culture.DateTimeFormat.AMDesignator);
+
+  // The 12-hour clock starts at 12 (e.g. "12:30 AM" is after midnight).
+  private static IEnumerable<int> Hours => Is12HourClock ? [12, .. Enumerable.Range(1, 11)] : Enumerable.Range(0, 24);
+
+  // The hours have a leading zero if the culture writes them so (e.g. "09:30", but "9:30 AM").
+  private static string HourFormat => Culture.DateTimeFormat.ShortTimePattern.Contains("HH") || Culture.DateTimeFormat.ShortTimePattern.Contains("hh") ? "00" : "0";
+
+  private async Task OnHourClick(int hour)
+  {
+    int hour24 = Is12HourClock ? hour % 12 + (this.Value?.Hour >= 12 ? 12 : 0) : hour;
+
+    await this.SelectAsync(new TimeOnly(hour24, this.Value?.Minute ?? 0));
+  }
+
+  private async Task OnMinuteClick(int minute)
+  {
+    await this.SelectAsync(new TimeOnly(this.Value?.Hour ?? 0, minute));
+  }
+
+  private async Task OnHalfOfDayClick(bool isAfternoon)
+  {
+    int hour = (this.Value?.Hour ?? 0) % 12 + (isAfternoon ? 12 : 0);
+
+    await this.SelectAsync(new TimeOnly(hour, this.Value?.Minute ?? 0));
+  }
+
+  private async Task SelectAsync(TimeOnly time)
+  {
+    await this.ValueChanged.InvokeAsync(time);
+  }
+
+  // Returns the hour as it's shown in the column (e.g. 2 for 14 on the 12-hour clock).
+  private static int GetShownHour(int hour)
+  {
+    return Is12HourClock ? (hour % 12 == 0 ? 12 : hour % 12) : hour;
+  }
+}

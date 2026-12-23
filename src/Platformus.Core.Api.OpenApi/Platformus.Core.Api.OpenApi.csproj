@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Describes the Platformus core API in the OpenAPI documents of the app: the authentication, the tags, the filter parameters, and the paging headers.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Platformus.Core.Api\Platformus.Core.Api.csproj" />
+  </ItemGroup>
+
+</Project>

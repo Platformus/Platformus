@@ -1,0 +1,29 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* An item of a list card shown as a quote (as the comments on the sites, in the style of the Bootstrap ones): the   *@
+@* text (up to three lines) and the author with the date under it, the whole item is a link to the page of the item. *@
+@namespace Platformus.Core.Admin.Components
+@inject NavigationManager NavigationManager
+<a class="list-group-item list-group-item-action py-3" href="@NavigationManager.ToAdminUrl(Url)">
+  @* The action items are grey in Bootstrap, so the text gets the color of the text. *@
+  <div class="quote-list-item-text text-body">@Text</div>
+  <div class="blockquote-footer mt-1 mb-0">@Footer</div>
+</a>
+
+@code {
+  /// <summary>Path of the page of the item (e.g. "/objects/messages/5").</summary>
+  [Parameter, EditorRequired] public string? Url { get; set; }
+
+  /// <summary>Text (e.g. a message).</summary>
+  [Parameter, EditorRequired] public string? Text { get; set; }
+
+  /// <summary>Author (e.g. the sender of a message).</summary>
+  [Parameter] public string? Author { get; set; }
+
+  /// <summary>When the item was created, or null if it's unknown.</summary>
+  [Parameter] public DateTime? Date { get; set; }
+
+  // E.g. "Olena, 11/18/2026 2:56 PM".
+  private string Footer => string.Join(", ", new[] { this.Author, this.Date?.ToShortDateAndTimeString() }.Where(v => !string.IsNullOrEmpty(v)));
+}

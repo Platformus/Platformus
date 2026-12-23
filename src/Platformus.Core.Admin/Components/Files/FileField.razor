@@ -1,0 +1,55 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The field of a file of the file manager (see FileFieldBase): shows its name and size with the link to it. *@
+@namespace Platformus.Core.Admin.Components
+@inherits FileFieldBase
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+<div class="mb-3">
+  @if (!string.IsNullOrWhiteSpace(DisplayName ?? ValueExpression!.GetDisplayName()))
+  {
+    <label class="form-label" for="@this.GetId()">
+      @if (Culture != null)
+      {
+        <CultureBadge CultureId="@Culture!.Id" />
+      }
+      @(DisplayName ?? ValueExpression!.GetDisplayName())
+    </label>
+  }
+  @if (CurrentValue != null)
+  {
+    <div class="d-flex align-items-center gap-2 mb-2">
+      @if (File == null)
+      {
+        <span class="text-body-secondary">#@CurrentValue</span>
+      }
+      else
+      {
+        <FileLink File="File" />
+      }
+    </div>
+  }
+  <div class="d-flex flex-wrap gap-2" id="@this.GetId()">
+    <ActionButton Icon="folder2-open" Text="@CoreLocalizer["Select"]" Size="ButtonSize.Small" OnClick="SelectAsync" />
+    <FileUploadButton Accept="@Accept" Size="ButtonSize.Small" OnUpload="OnUpload" />
+    @if (CurrentValue != null)
+    {
+      <ActionButton Icon="x-lg" Text="@CoreLocalizer["Files.Remove"]" Color="ButtonColor.Danger" Size="ButtonSize.Small" OnClick="RemoveAsync" />
+    }
+  </div>
+  @if (this.ValueExpression != null)
+  {
+    <ValidationMessage class="invalid-feedback d-block" For=@ValueExpression />
+  }
+</div>
+
+<FileSelector @ref="fileSelector" />
+
+@code {
+  /// <summary>Extensions of the files that can be selected and uploaded (e.g. "pdf"), or <c>null</c> (or empty) for any.</summary>
+  [Parameter] public IEnumerable<string>? AllowedExtensions { get; set; }
+
+  protected override bool IsImage => false;
+  protected override IEnumerable<string>? Extensions => this.AllowedExtensions;
+}

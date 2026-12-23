@@ -1,0 +1,26 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>The services of the Platformus core: the files and their storage, the authentication, the emails, the events and webhooks, the signing, and the configurations.</Description>
+  </PropertyGroup>
+
+  <!-- The MIME types of the uploaded files are detected by the ASP.NET provider (see FileService). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Magicalizer" />
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Platformus.Core.Data\Platformus.Core.Data.csproj" />
+    <ProjectReference Include="..\Platformus.Core.Domain.Models\Platformus.Core.Domain.Models.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Platformus.Core.Api" />
+  </ItemGroup>
+
+</Project>

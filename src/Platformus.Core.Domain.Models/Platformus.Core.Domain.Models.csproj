@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>The models of the Platformus core (Magicalizer models): the files, the users, the roles, the cultures, and the configurations.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Magicalizer.Domain.Models.Abstractions" />
+    <PackageReference Include="Magicalizer.Validators.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Platformus.Core.Data.Entities\Platformus.Core.Data.Entities.csproj" />
+    <ProjectReference Include="..\Platformus.Core.Shared\Platformus.Core.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

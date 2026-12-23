@@ -1,0 +1,152 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ContentManage)]
+@page "/forms/{formId:int}/form-handlers/create"
+@page "/forms/{formId:int}/form-handlers/{id:int}/edit"
+@inject IApiClient1K<int, Form, FormFilter> FormApiClient
+@inject IApiClient1K<int, FormHandler, FormHandlerFilter> FormHandlerApiClient
+@inject IApiClient1K<int, Class, ClassFilter> ClassApiClient
+@inject FormHandlerTypeApiClient FormHandlerTypeApiClient
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<PageTitle>@(Id == null ? ContentLocalizer["FormHandlers.CreateFormHandler.Title"] : ContentLocalizer["FormHandlers.EditFormHandler.Title"])</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@(Id == null ? ContentLocalizer["FormHandlers.CreateFormHandler.Title"] : ContentLocalizer["FormHandlers.EditFormHandler.Title"])" />
+<LoadingContent IsLoaded="IsLoaded">
+  <PageForm Model="FormHandler" OnValidSubmit="OnValidSubmit">
+    <SelectField DisplayName="@ContentLocalizer["FormHandlers.Handler"]" @bind-Value="FormHandler.CSharpClassName" @bind-Value:after="OnHandlerChange">
+      @foreach (FormHandlerType formHandlerType in FormHandlerTypes)
+      {
+        <SelectOption Value="@formHandlerType.CSharpClassName" Text="@ContentLocalizer[formHandlerType.Name ?? string.Empty]" />
+      }
+    </SelectField>
+    @foreach (ParameterValue parameterValue in ParameterValues)
+    {
+      string displayName = ContentLocalizer[parameterValue.Parameter.Name];
+
+      switch (parameterValue.Parameter.Editor)
+      {
+        case Shared.FormHandlerParameterEditors.Checkbox:
+          <CheckboxField id="@parameterValue.Parameter.Code" DisplayName="@displayName" @bind-Value="parameterValue.IsChecked" />
+          break;
+        case Shared.FormHandlerParameterEditors.ClassSelect:
+          <SelectField TValue="int?" id="@parameterValue.Parameter.Code" DisplayName="@displayName" @bind-Value="parameterValue.ClassId">
+            @foreach (Class objectClass in Classes)
+            {
+              <SelectOption Value="@objectClass.Id" Text="@(objectClass.PluralName ?? objectClass.Name)" />
+            }
+          </SelectField>
+          break;
+        default:
+          <TextField id="@parameterValue.Parameter.Code" DisplayName="@displayName" @bind-Value="parameterValue.Text" />
+          break;
+      }
+    }
+    <Buttons>
+      <SaveButton />
+      <CancelButton Url="@($"/forms/{FormId}{(Id == null ? null : $"/form-handlers/{Id}")}")" />
+    </Buttons>
+  </PageForm>
+</LoadingContent>
+
+@code {
+  /// <summary>ID of the form the handler belongs to.</summary>
+  [Parameter] public int FormId { get; set; }
+
+  /// <summary>ID of the edited handler, or null if a new one is created.</summary>
+  [Parameter] public int? Id { get; set; }
+
+  private FormHandler FormHandler { get; set; } = new();
+  private List<FormHandlerType> FormHandlerTypes { get; set; } = [];
+  private List<ParameterValue> ParameterValues { get; set; } = [];
+  private List<Class> Classes { get; set; } = [];
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/forms", Text = this.ContentLocalizer["Forms"] }];
+
+    Form? form = await this.FormApiClient.GetByIdAsync(this.FormId, cancellationToken: cancellationToken);
+
+    if (form == null)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    if (this.Id != null)
+    {
+      FormHandler? formHandler = await this.FormHandlerApiClient.GetByIdAsync((int)this.Id, cancellationToken: cancellationToken);
+
+      if (formHandler == null)
+      {
+        this.NavigationManager.NotFound();
+        return;
+      }
+
+      this.FormHandler = formHandler;
+    }
+
+    else this.FormHandler.Form = new Form { Id = this.FormId };
+
+    this.FormHandlerTypes = await this.FormHandlerTypeApiClient.GetAllAsync(cancellationToken: cancellationToken);
+    this.FormHandler.CSharpClassName ??= this.FormHandlerTypes.FirstOrDefault()?.CSharpClassName;
+    this.Classes = (await this.ClassApiClient.GetAllAsync(sort: "pluralname", limit: 1000, cancellationToken: cancellationToken))?.ToList() ?? [];
+    this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/forms/{this.FormId}", Text = form.Name });
+
+    if (this.Id != null)
+      this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/forms/{this.FormId}/form-handlers/{this.Id}", Text = this.ContentLocalizer[this.FormHandlerTypes.FirstOrDefault(fht => fht.CSharpClassName == this.FormHandler.CSharpClassName)?.Name ?? this.FormHandler.CSharpClassName ?? string.Empty] });
+    this.OnHandlerChange();
+  }
+
+  // The editors of the parameters of the selected handler, with the stored values (another handler has none of them).
+  private void OnHandlerChange()
+  {
+    FormHandlerType? formHandlerType = this.FormHandlerTypes.FirstOrDefault(fht => fht.CSharpClassName == this.FormHandler.CSharpClassName);
+
+    this.ParameterValues = [.. (formHandlerType?.Parameters ?? []).Select(p => new ParameterValue(p, this.FormHandler.Parameters))];
+  }
+
+  private async Task OnValidSubmit()
+  {
+    this.FormHandler.Parameters = Shared.JsonParameters.Create(this.ParameterValues.ToDictionary(pv => pv.Parameter.Code, pv => pv.GetValue()));
+
+    ApiResult<FormHandler> result = this.Id == null
+      ? await this.FormHandlerApiClient.PostAsync(this.FormHandler)
+      : await this.FormHandlerApiClient.PutAsync(this.FormHandler);
+
+    if (!result.IsSucceeded) return;
+
+    this.Id ??= result.Value?.Id;
+    this.NavigationManager.NavigateToAdmin($"/forms/{this.FormId}/form-handlers/{this.Id}");
+  }
+
+  // Value of a parameter in the field of its editor.
+  private sealed class ParameterValue
+  {
+    public Shared.FormHandlerParameter Parameter { get; }
+    public string? Text { get; set; }
+    public bool IsChecked { get; set; }
+    public int? ClassId { get; set; }
+
+    public ParameterValue(Shared.FormHandlerParameter parameter, JsonObject? parameters)
+    {
+      this.Parameter = parameter;
+      this.Text = Shared.JsonParameters.GetString(parameters, parameter.Code);
+      this.IsChecked = Shared.JsonParameters.GetBoolean(parameters, parameter.Code);
+      this.ClassId = Shared.JsonParameters.GetInteger(parameters, parameter.Code);
+    }
+
+    public object? GetValue()
+    {
+      return this.Parameter.Editor switch {
+        Shared.FormHandlerParameterEditors.Checkbox => this.IsChecked,
+        Shared.FormHandlerParameterEditors.ClassSelect => this.ClassId,
+        _ => this.Text?.Trim()
+      };
+    }
+  }
+}

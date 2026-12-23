@@ -1,0 +1,66 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ConfigurationView)]
+@page "/cultures/{id}"
+@inject IApiClient1K<string, Culture, CultureFilter> CultureApiClient
+
+<PageTitle>@Culture?.Name</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@Culture?.Name">
+  <ContextActions>
+    <AuthorizeView Policy="@Shared.Permissions.ConfigurationManage" Context="authorization">
+      <EditActionButton Url="@($"/cultures/{Id}/edit")" />
+      <DeleteActionButton OnClick="@(() => DeleteAsync(CultureApiClient, Id, "/cultures"))" />
+    </AuthorizeView>
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  @if (this.Culture != null)
+  {
+    <dl>
+      <dt>
+        @CoreLocalizer["Cultures.Code"]
+      </dt>
+      <dd>
+        @Culture.Id
+      </dd>
+      <dt>
+        @CoreLocalizer["Name"]
+      </dt>
+      <dd>
+        @Culture.Name
+      </dd>
+      <dt>
+        @CoreLocalizer["Cultures.UseByDefault"]
+      </dt>
+      <dd>
+        @CoreLocalizer.YesNo(Culture.IsDefault)
+      </dd>
+    </dl>
+  }
+</LoadingContent>
+
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  /// <summary>ID of the culture (e.g. "en").</summary>
+  [Parameter] public string Id { get; set; } = string.Empty;
+
+  private Culture? Culture { get; set; }
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/cultures", Text = this.CoreLocalizer["Cultures"] }];
+    this.Culture = await this.CultureApiClient.GetByIdAsync(this.Id, cancellationToken: cancellationToken);
+
+    if (this.Culture == null)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+  }
+}

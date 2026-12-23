@@ -1,0 +1,82 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits ListPageBase<int, Role, RoleFilter>
+@attribute [Authorize(Policy = Shared.Permissions.AccessView)]
+@page "/roles"
+@inject IApiClient1K<int, Permission, PermissionFilter> PermissionApiClient
+
+<PageTitle>@CoreLocalizer["Roles"]</PageTitle>
+
+<Heading Text="@CoreLocalizer["Roles"]">
+  <ContextActions>
+    <AuthorizeView Policy="@Shared.Permissions.AccessManage" Context="authorization">
+      <CreateActionButton Text="@CoreLocalizer["Roles.CreateRole"]" Url="/roles/create" />
+    </AuthorizeView>
+  </ContextActions>
+</Heading>
+<Filter SearchPropertyPath="name" SearchLabel="@CoreLocalizer["Name"]">
+  <SelectFilter TValue="int?" Label="@CoreLocalizer["Permission"]" FilteringPropertyPath="rolepermissions.any.permission.id">
+    @if (this.Permissions != null)
+    {
+      foreach (Permission permission in Permissions)
+      {
+        <SelectOption Value="@permission.Id" Text="@permission.Name" />
+      }
+    }
+  </SelectFilter>
+</Filter>
+<LoadingContent IsLoaded="IsLoaded">
+  <Table TItem="Role" IsSelectable="CanManage" Items="Roles" Sort="@DefaultSort" OnRowClick="OnRowClick">
+    <TableColumns>
+      <TableColumn Title="@CoreLocalizer["Name"]" SortingPropertyPath="name">
+        <CellTemplate>
+          @context.Name
+        </CellTemplate>
+      </TableColumn>
+      <TableColumn Title="@CoreLocalizer["Permissions"]">
+        <CellTemplate>
+          @string.Join(", ", context.RolePermissions!.Select(rp => rp.Permission!.Name))
+        </CellTemplate>
+      </TableColumn>
+      <ButtonsTableColumn>
+        <AuthorizeView Policy="@Shared.Permissions.AccessManage" Context="authorization">
+          <EditActionButton Size="ButtonSize.Small" IsIconOnly="true" Url="@($"/roles/{context.Id}/edit")" />
+          <DeleteActionButton Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => DeleteAsync(context.Id)" />
+        </AuthorizeView>
+      </ButtonsTableColumn>
+    </TableColumns>
+    <BulkActions Context="selectedItems">
+      <DeleteActionButton Size="ButtonSize.Small" OnClick="() => DeleteAsync(selectedItems, i => i.Id)" />
+    </BulkActions>
+  </Table>
+</LoadingContent>
+
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  private const string DefaultSort = "position";
+
+  // Only the ones who can manage the items can select the rows (to delete them).
+  private bool CanManage { get; set; }
+
+  private IPagedEnumerable<Role>? Roles { get; set; }
+  private IPagedEnumerable<Permission>? Permissions { get; set; }
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.CanManage = await this.IsAuthorizedAsync(Shared.Permissions.AccessManage);
+    this.Roles = await this.ApiClient.GetAllAsync(
+      this.FilterMapper.Map<RoleFilter>(), this.Sort ?? DefaultSort, this.Offset, this.Limit,
+      [new InclusionBuilder<Role>().Add(r => r.RolePermissions).ThenAdd(rp => rp.Permission).Build()],
+      cancellationToken
+    );
+
+    this.Permissions = await this.PermissionApiClient.GetAllAsync(sort: "position", limit: 1000, cancellationToken: cancellationToken);
+  }
+
+  private void OnRowClick(Role role)
+  {
+    this.NavigationManager.NavigateToAdmin($"/roles/{role.Id}");
+  }
+}

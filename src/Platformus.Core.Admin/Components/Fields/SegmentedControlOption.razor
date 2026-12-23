@@ -1,0 +1,32 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* An option of a SegmentedControl: a button with a text or an icon (the text is the tooltip then). The control *@
+@* renders it.                                                                                                  *@
+@namespace Platformus.Core.Admin.Components
+@typeparam TValue
+@implements IDisposable
+
+@code {
+  /// <summary>Control the option belongs to.</summary>
+  [CascadingParameter(Name = "Parent")] public SegmentedControl<TValue> Parent { get; set; } = default!;
+
+  /// <summary>Value the option sets.</summary>
+  [Parameter, EditorRequired] public TValue? Value { get; set; }
+
+  /// <summary>Text of the option (the tooltip if there is an icon).</summary>
+  [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+
+  /// <summary>Name of a Bootstrap Icons icon without the "bi-" prefix (e.g. "grid"), shown instead of the text.</summary>
+  [Parameter] public string? Icon { get; set; }
+
+  public void Dispose()
+  {
+    this.Parent.RemoveOption(this);
+  }
+
+  protected override void OnInitialized()
+  {
+    this.Parent.AddOption(this);
+  }
+}

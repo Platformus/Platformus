@@ -1,0 +1,19 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The default markup of the forms (see FormViewComponent), the app replaces it with its own view at the same path.
+   The honeypot field is out of the view, so only a bot fills it in. *@
+@model FormViewModel
+
+<form class="form @Model.AdditionalCssClass" action="@Model.Action" method="post" enctype="multipart/form-data" asp-antiforgery="false">
+  <input name="_form" type="hidden" value="@Model.Code" />
+  <input name="_origin" type="hidden" value="@Model.Origin" />
+  <input class="form__honeypot" name="_honeypot" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position: absolute; left: -9999px;" />
+  @foreach (FieldViewModel field in Model.Fields)
+  {
+    <partial name="_Field" model="field" />
+  }
+  <div class="form__buttons buttons">
+    <button class="buttons__button button" type="submit">@Model.SubmitButtonTitle</button>
+  </div>
+</form>

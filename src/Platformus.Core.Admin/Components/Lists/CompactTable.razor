@@ -1,0 +1,42 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A small table inside a page (e.g. the credentials of a user) without paging. The page renders the body: a tbody *@
+@* element or a SortableTableBody.                                                                                 *@
+@namespace Platformus.Core.Admin.Components
+<div class="table-responsive border rounded @MarginCssClass">
+  <table class="table table-sm table-hover mb-0 align-middle">
+    <thead>
+      <tr>
+        @TableHeader
+      </tr>
+    </thead>
+    @TableBody
+    @if (IsEmpty)
+    {
+      @* The large colspan stretches the cell over all the columns (their number is not known here). *@
+      <tbody>
+        <tr>
+          <td colspan="100"><NothingFound /></td>
+        </tr>
+      </tbody>
+    }
+  </table>
+</div>
+
+@code {
+  /// <summary>Header cells (th elements) of the table.</summary>
+  [Parameter, EditorRequired] public RenderFragment? TableHeader { get; set; }
+
+  /// <summary>Body of the table: a tbody element or a SortableTableBody.</summary>
+  [Parameter, EditorRequired] public RenderFragment? TableBody { get; set; }
+
+  /// <summary>Shows the "nothing found" message instead of the rows.</summary>
+  [Parameter] public bool IsEmpty { get; set; }
+
+  /// <summary>
+  /// Bottom margin class, the large one by default (it separates the table from the next section). A smaller one
+  /// keeps the table close to the buttons after it (e.g. "mb-3").
+  /// </summary>
+  [Parameter] public string MarginCssClass { get; set; } = "mb-5";
+}

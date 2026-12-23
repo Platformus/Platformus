@@ -1,0 +1,66 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ConfigurationView)]
+@page "/configurations/{id:int}"
+@inject IApiClient1K<int, Configuration, ConfigurationFilter> ConfigurationApiClient
+
+<PageTitle>@Configuration?.Name</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@Configuration?.Name">
+  <ContextActions>
+    <AuthorizeView Policy="@Shared.Permissions.ConfigurationManage" Context="authorization">
+      <EditActionButton Url="@($"/configurations/{Id}/edit")" />
+      <DeleteActionButton OnClick="@(() => DeleteAsync(ConfigurationApiClient, Id, "/configurations"))" />
+    </AuthorizeView>
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  @if (Configuration != null)
+  {
+    <dl>
+      <dt>
+        @CoreLocalizer["Name"]
+      </dt>
+      <dd>
+        @Configuration.Name
+      </dd>
+      <dt>
+        @CoreLocalizer["Code"]
+      </dt>
+      <dd>
+        @Configuration.Code
+      </dd>
+      @if (Configuration.Position != null)
+      {
+        <dt>
+          @CoreLocalizer["Position"]
+        </dt>
+        <dd>
+          @Configuration.Position
+        </dd>
+      }
+    </dl>
+  }
+</LoadingContent>
+
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  /// <summary>ID of the configuration.</summary>
+  [Parameter] public int Id { get; set; }
+
+  private Configuration? Configuration { get; set; }
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/configurations", Text = this.CoreLocalizer["Configurations"] }];
+    this.Configuration = await this.ConfigurationApiClient.GetByIdAsync(this.Id, cancellationToken: cancellationToken);
+
+    if (this.Configuration == null)
+      this.NavigationManager.NotFound();
+  }
+}

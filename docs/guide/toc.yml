@@ -1,0 +1,186 @@
+﻿- name: Introduction
+  items:
+  - name: What is Platformus
+    href: introduction/what-is-platformus.md
+  - name: How it works
+    href: introduction/how-it-works.md
+  - name: Modules and packages
+    href: introduction/modules-and-packages.md
+  - name: Requirements
+    href: introduction/requirements.md
+- name: Getting started
+  items:
+  - name: Installation
+    href: getting-started/installation.md
+  - name: The admin panel
+    href: getting-started/admin-panel.md
+  - name: Your first website
+    href: getting-started/your-first-website.md
+  - name: A headless backend
+    href: getting-started/headless-backend.md
+  - name: Your first module
+    href: getting-started/your-first-module.md
+- name: Content
+  items:
+  - name: Classes
+    href: content/classes.md
+  - name: Members
+    href: content/members.md
+  - name: Member types
+    href: content/member-types.md
+  - name: Objects
+    href: content/objects.md
+  - name: Localization
+    href: content/localization.md
+  - name: Publication and preview
+    href: content/publication.md
+  - name: Menus
+    href: content/menus.md
+  - name: Forms
+    href: content/forms.md
+  - name: Moving the data model
+    href: content/data-model-import.md
+- name: Files
+  items:
+  - name: File manager
+    href: files/file-manager.md
+  - name: Delivery and images
+    href: files/delivery-and-images.md
+  - name: Private files
+    href: files/private-files.md
+  - name: Storage
+    href: files/storage.md
+- name: Website
+  items:
+  - name: Pages and views
+    href: website/pages-and-views.md
+  - name: Lists
+    href: website/lists.md
+  - name: Images
+    href: website/images.md
+  - name: Showing menus and forms
+    href: website/menus-and-forms.md
+  - name: Multilingual sites
+    href: website/multilingual-sites.md
+  - name: Sitemap and RSS
+    href: website/sitemap-and-rss.md
+  - name: Caching pages
+    href: website/caching.md
+- name: HTTP API
+  items:
+  - name: Overview
+    href: http-api/overview.md
+  - name: Authentication
+    href: http-api/authentication.md
+  - name: Errors
+    href: http-api/errors.md
+  - name: Getting objects
+    href: http-api/getting-objects.md
+  - name: Filtering objects
+    href: http-api/filtering.md
+  - name: Creating and changing objects
+    href: http-api/writing-objects.md
+  - name: Getting menus and forms
+    href: http-api/menus-and-forms.md
+  - name: Managing files
+    href: http-api/files.md
+  - name: Users, roles, and other resources
+    href: http-api/other-resources.md
+  - name: Caching responses
+    href: http-api/caching.md
+  - name: OpenAPI
+    href: http-api/openapi.md
+- name: Access
+  items:
+  - name: Users and roles
+    href: access/users-and-roles.md
+  - name: Permissions
+    href: access/permissions.md
+  - name: Login and accounts
+    href: access/login-and-accounts.md
+  - name: API keys
+    href: access/api-keys.md
+- name: Events and webhooks
+  items:
+  - name: Events
+    href: events/events.md
+  - name: Webhooks
+    href: events/webhooks.md
+- name: Extending the server
+  items:
+  - name: Overview
+    href: extending/overview.md
+  - name: Modules
+    href: extending/modules.md
+  - name: Entities
+    href: extending/entities.md
+  - name: Services
+    href: extending/services.md
+  - name: Form handlers
+    href: extending/form-handlers.md
+  - name: Your own member types
+    href: extending/member-types.md
+- name: Extending the admin panel
+  items:
+  - name: Pages
+    href: admin/pages.md
+  - name: Lists
+    href: admin/lists.md
+  - name: Forms
+    href: admin/forms.md
+  - name: Menu, widgets, and brand
+    href: admin/menu-widgets-and-brand.md
+  - name: Components
+    href: admin/components.md
+- name: Configuration and deployment
+  items:
+  - name: Configurations
+    href: configuration/configurations.md
+  - name: Database
+    href: configuration/database.md
+  - name: Deployment
+    href: configuration/deployment.md
+  - name: Settings reference
+    href: configuration/settings.md
+- name: Recipes
+  items:
+  - name: Importing content
+    href: recipes/importing-content.md
+  - name: Comments of the visitors
+    href: recipes/comments.md
+  - name: Registration of the users
+    href: recipes/registration.md
+  - name: Users see only their own data
+    href: recipes/own-data.md
+  - name: Search on the site
+    href: recipes/site-search.md
+  - name: Updating a Next.js site
+    href: recipes/nextjs-revalidation.md
+  - name: Testing
+    href: recipes/testing.md
+- name: Samples
+  items:
+  - name: Personal Website
+    href: samples/personal-website.md
+  - name: Personal Blog
+    href: samples/personal-blog.md
+  - name: Headless Blog
+    href: samples/headless-blog.md
+  - name: Ecommerce
+    href: samples/ecommerce.md
+  - name: Fitness App Backend
+    href: samples/fitness-app-backend.md
+- name: Troubleshooting
+  items:
+  - name: Common problems
+    href: troubleshooting/common-problems.md
+  - name: FAQ
+    href: troubleshooting/faq.md
+- name: About
+  items:
+  - name: What’s new
+    href: about/whats-new.md
+  - name: Contributing
+    href: about/contributing.md
+  - name: License
+    href: about/license.md

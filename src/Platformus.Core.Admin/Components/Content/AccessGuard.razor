@@ -1,0 +1,22 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* Shows the content of a page if it's allowed, and AccessDenied otherwise (e.g. when the access depends on the    *@
+@* loaded data, as the permissions of the class of the objects, so the page can't be authorized by its attribute). *@
+@namespace Platformus.Core.Admin.Components
+@if (IsAllowed)
+{
+  @ChildContent
+}
+else
+{
+  <AccessDenied />
+}
+
+@code {
+  /// <summary>Whether the content is allowed to the user.</summary>
+  [Parameter] public bool IsAllowed { get; set; } = true;
+
+  /// <summary>Content of the page.</summary>
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+}

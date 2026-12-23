@@ -1,0 +1,6 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@model FieldViewModel
+
+<input class="field__text-box text-box" id="field@(Model.Code)" name="@Model.Code" type="text" value="@Model.Value" required="@Model.IsRequired" />

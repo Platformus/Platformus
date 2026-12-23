@@ -1,0 +1,33 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@page "/login"
+@inject IAuthService AuthService
+@inject NavigationManager NavigationManager
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+<PageTitle>@CoreLocalizer["Login.Title"]</PageTitle>
+
+<PageForm Model="Model" OnValidSubmit="OnValidSubmit">
+  <Heading Text="@CoreLocalizer["Login.Title"]" />
+  <TextField DisplayName="@CoreLocalizer["Email"]" type="email" autocomplete="username" @bind-Value="Model.Email" />
+  <SecretField DisplayName="@CoreLocalizer["Password"]" autocomplete="current-password" @bind-Value="Model.Password" />
+  <Buttons>
+    <Button Text="@CoreLocalizer["LogIn"]" Color="ButtonColor.Primary" IsSubmit="true" />
+    <ButtonsAside>
+      <a href="@NavigationManager.ToAdminUrl("/reset-password")">@CoreLocalizer["Login.ResetPassword"]</a>
+    </ButtonsAside>
+  </Buttons>
+</PageForm>
+
+@code {
+  public Login Model { get; set; } = new();
+
+  private async Task OnValidSubmit()
+  {
+    if (await this.AuthService.LogInAsync(this.Model.Email!, this.Model.Password!))
+      this.NavigationManager.NavigateToAdmin("/");
+
+    else this.Model.Password = string.Empty;
+  }
+}

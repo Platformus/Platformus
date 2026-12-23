@@ -1,0 +1,13 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>The models of the Platformus content (Magicalizer models): the objects, the menus, the forms, and the classes.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Platformus.Content.Data.Entities\Platformus.Content.Data.Entities.csproj" />
+    <ProjectReference Include="..\Platformus.Content.Shared\Platformus.Content.Shared.csproj" />
+    <ProjectReference Include="..\Platformus.Core.Domain.Models\Platformus.Core.Domain.Models.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,93 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ContentManage)]
+@page "/menus/{menuId:int}/menu-items/create"
+@page "/menus/{menuId:int}/menu-items/{id:int}/edit"
+@inject IApiClient1K<int, Menu, MenuFilter> MenuApiClient
+@inject IApiClient1K<int, MenuItem, MenuItemFilter> MenuItemApiClient
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<PageTitle>@(Id == null ? ContentLocalizer["MenuItems.CreateMenuItem.Title"] : ContentLocalizer["MenuItems.EditMenuItem.Title"])</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@(Id == null ? ContentLocalizer["MenuItems.CreateMenuItem.Title"] : ContentLocalizer["MenuItems.EditMenuItem.Title"])">
+  <ContextActions>
+    <CultureSelector @bind-Culture="Culture" />
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  <PageForm Model="MenuItem" OnValidSubmit="OnValidSubmit">
+    <TextField DisplayName="@CoreLocalizer["Name"]" Culture="Culture" @bind-Value="MenuItem.Localized(Culture.Id!).Name" />
+    <TextField DisplayName="@ContentLocalizer["MenuItems.Url"]" @bind-Value="MenuItem.Url" />
+    <Buttons>
+      <SaveButton />
+      <CancelButton Url="@(Id == null ? "/menus" : $"/menus/{MenuId}/menu-items/{Id}")" />
+    </Buttons>
+  </PageForm>
+</LoadingContent>
+
+@code {
+  /// <summary>ID of the menu the item belongs to.</summary>
+  [Parameter] public int MenuId { get; set; }
+
+  /// <summary>ID of the edited item, or null if a new one is created.</summary>
+  [Parameter] public int? Id { get; set; }
+
+  /// <summary>ID of the parent item of a new one (from the query), or null if it's a top-level item.</summary>
+  [Parameter, SupplyParameterFromQuery(Name = "parentid")] public int? ParentId { get; set; }
+
+  private Menu? Menu { get; set; }
+  private MenuItem MenuItem { get; set; } = new();
+  private Culture Culture { get; set; } = CultureSelector.DefaultCulture;
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/menus", Text = this.ContentLocalizer["Menus"] }];
+    this.Menu = await this.MenuApiClient.GetByIdAsync(this.MenuId, cancellationToken: cancellationToken);
+
+    if (this.Menu == null)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    if (this.Id != null)
+    {
+      MenuItem? menuItem = await this.MenuItemApiClient.GetByIdAsync((int)this.Id, inclusions: [new Inclusion<MenuItem>(mi => mi.LocalizedMenuItems)], cancellationToken: cancellationToken);
+
+      if (menuItem == null)
+      {
+        this.NavigationManager.NotFound();
+        return;
+      }
+
+      this.MenuItem = menuItem;
+    }
+
+    else
+    {
+      this.MenuItem.Menu = new Menu { Id = this.MenuId };
+      this.MenuItem.Parent = this.ParentId == null ? null : new MenuItem { Id = (int)this.ParentId };
+    }
+
+    this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/menus/{this.MenuId}", Text = this.Menu.Name });
+
+    if (this.Id != null)
+      this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/menus/{this.MenuId}/menu-items/{this.Id}", Text = this.MenuItem.Localized().Name });
+  }
+
+  private async Task OnValidSubmit()
+  {
+    ApiResult<MenuItem> result = this.Id == null
+      ? await this.MenuItemApiClient.PostAsync(this.MenuItem)
+      : await this.MenuItemApiClient.PutAsync(this.MenuItem);
+
+    if (!result.IsSucceeded) return;
+
+    this.Id ??= result.Value?.Id;
+    this.NavigationManager.NavigateToAdmin($"/menus/{this.MenuId}/menu-items/{this.Id}");
+  }
+}

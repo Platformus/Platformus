@@ -1,0 +1,21 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits MemberValueViewerBase
+@attribute [MemberValueViewer(Shared.MemberValueViewers.Html)]
+@inject IStringLocalizer<Core.Admin.Resources.Core> CoreLocalizer
+
+@* The viewer of HTML, it's rendered as is (the server saves it sanitized, see HtmlValueSanitizer). *@
+
+@{
+  string? html = Object.Format(Member, CoreLocalizer);
+}
+@if (!string.IsNullOrEmpty(html))
+{
+  <dt>
+    @Member.Name
+  </dt>
+  <dd>
+    @((MarkupString)html)
+  </dd>
+}

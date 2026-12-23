@@ -1,0 +1,48 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The navbar menu that switches the color theme (e.g. light, dark, or the one of the system). *@
+@inject IJSRuntime JSRuntime
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+<li class="nav-item dropdown">
+  <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" title="@CoreLocalizer["Theme"]">
+    <i class="bi bi-@GetIcon(this.theme)"></i>
+  </a>
+  <ul class="dropdown-menu dropdown-menu-end">
+    @foreach (string theme in Themes)
+    {
+      <li>
+        <button type="button" class="dropdown-item @(theme == this.theme ? "active" : null) d-flex align-items-center" @onclick="() => SetThemeAsync(theme)">
+          <i class="bi bi-@GetIcon(theme) me-2"></i>@CoreLocalizer[$"Themes.{theme}"]
+        </button>
+      </li>
+    }
+  </ul>
+</li>
+
+@code {
+  // The light and dark themes, and the automatic one that follows the system settings.
+  private static readonly string[] Themes = ["Light", "Dark", "Auto"];
+
+  private string theme = "Auto";
+
+  protected override async Task OnInitializedAsync()
+  {
+    string? theme = await this.JSRuntime.InvokeAsync<string?>("getTheme");
+
+    this.theme = Themes.FirstOrDefault(t => t.Equals(theme, StringComparison.OrdinalIgnoreCase)) ?? "Auto";
+  }
+
+  private async Task SetThemeAsync(string theme)
+  {
+    this.theme = theme;
+    await this.JSRuntime.InvokeVoidAsync("setTheme", theme.ToLowerInvariant());
+  }
+
+  private static string GetIcon(string theme) => theme switch {
+    "Light" => "sun",
+    "Dark" => "moon-stars",
+    _ => "circle-half"
+  };
+}

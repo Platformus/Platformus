@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" Version="12.2.0" />
+    <PackageReference Include="Magicalizer.Api.Dto.Abstractions" Version="8.0.0" />
+    <PackageReference Include="Magicalizer.Validators.Abstractions" Version="8.0.0" />
+  </ItemGroup>
+
+</Project>

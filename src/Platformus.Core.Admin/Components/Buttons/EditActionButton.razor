@@ -1,0 +1,24 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The action button that edits an item: leads to its edit page or runs the action (e.g. opens a panel). *@
+@namespace Platformus.Core.Admin.Components
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+<ActionButton Icon="pencil-fill" Text="@(Text ?? CoreLocalizer["Edit"])" Size="Size" IsIconOnly="IsIconOnly" Url="@Url" OnClick="OnClick" />
+
+@code {
+  /// <summary>Size (e.g. small in a table row).</summary>
+  [Parameter] public ButtonSize Size { get; set; } = ButtonSize.Default;
+
+  /// <summary>Whether only the icon is shown (e.g. in a table row).</summary>
+  [Parameter] public bool IsIconOnly { get; set; }
+
+  /// <summary>Address of the edit page (or null if the button runs the action instead).</summary>
+  [Parameter] public string? Url { get; set; }
+
+  /// <summary>Action the button runs if there is no address.</summary>
+  [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+
+  /// <summary>Text of the button (the default one is "Edit").</summary>
+  [Parameter] public string? Text { get; set; }
+}

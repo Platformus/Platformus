@@ -1,0 +1,35 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* An item of a list card (see ListCard): the title and a line of text on the left, a short value on the right (e.g. *@
+@* a date or a status), the whole item is a link to the page of the item.                                            *@
+@namespace Platformus.Core.Admin.Components
+@inject NavigationManager NavigationManager
+<a class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-2" href="@NavigationManager.ToAdminUrl(Url)">
+  <div class="flex-grow-1 text-truncate">
+    @* The action items are grey in Bootstrap, so the main line gets the color of the text. *@
+    <div class="fw-medium text-truncate text-body">@Title</div>
+    @if (!string.IsNullOrEmpty(Text))
+    {
+      <div class="small text-truncate text-body-secondary">@Text</div>
+    }
+  </div>
+  @if (Aside != null)
+  {
+    <div class="small text-nowrap text-body-secondary">@Aside</div>
+  }
+</a>
+
+@code {
+  /// <summary>Path of the page of the item (e.g. "/objects/messages/5").</summary>
+  [Parameter, EditorRequired] public string? Url { get; set; }
+
+  /// <summary>Title (e.g. the name of the sender of a message).</summary>
+  [Parameter, EditorRequired] public string? Title { get; set; }
+
+  /// <summary>Line under the title (e.g. the beginning of the message), cut to fit, or null if there is none.</summary>
+  [Parameter] public string? Text { get; set; }
+
+  /// <summary>Short value on the right (e.g. the date or a badge with the status), or null if there is none.</summary>
+  [Parameter] public RenderFragment? Aside { get; set; }
+}

@@ -1,0 +1,56 @@
+﻿@page "/bookings"
+@inherits ListPageBase<int, Booking, BookingFilter>
+@attribute [Authorize(Policy = BookingPermissions.View)]
+
+<PageTitle>Bookings</PageTitle>
+
+<Heading Text="Bookings">
+  <ContextActions>
+    <AuthorizeView Policy="@BookingPermissions.Manage" Context="authorization">
+      <CreateActionButton Text="Create booking" Url="/bookings/create" />
+    </AuthorizeView>
+  </ContextActions>
+</Heading>
+<Filter SearchPropertyPath="name" SearchLabel="Name">
+  <DateRangeFilter Label="Date" FilteringPropertyPath="date" />
+</Filter>
+<LoadingContent IsLoaded="IsLoaded">
+  <Table TItem="Booking" Items="Bookings" Sort="-date" OnRowClick="OnRowClick">
+    <TableColumns>
+      <TableColumn Title="Date" SortingPropertyPath="date">
+        <CellTemplate>@context.Date.ToLocalTime().ToString("g")</CellTemplate>
+      </TableColumn>
+      <TableColumn Title="Name" SortingPropertyPath="name">
+        <CellTemplate>@context.Name</CellTemplate>
+      </TableColumn>
+      <TableColumn Title="Guests" SortingPropertyPath="guests">
+        <CellTemplate>@context.Guests</CellTemplate>
+      </TableColumn>
+      <TableColumn Title="Status">
+        <CellTemplate>
+          <Badge Type="context.IsConfirmed ? BadgeType.Success : BadgeType.Default">@(context.IsConfirmed ? "Confirmed" : "New")</Badge>
+        </CellTemplate>
+      </TableColumn>
+      <ButtonsTableColumn>
+        <AuthorizeView Policy="@BookingPermissions.Manage" Context="authorization">
+          <DeleteActionButton Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => DeleteAsync(context.Id)" />
+        </AuthorizeView>
+      </ButtonsTableColumn>
+    </TableColumns>
+  </Table>
+</LoadingContent>
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  private IPagedEnumerable<Booking>? Bookings { get; set; }
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.Bookings = await this.ApiClient.GetAllAsync(this.FilterMapper.Map<BookingFilter>(), this.Sort ?? "-date", this.Offset, this.Limit, cancellationToken: cancellationToken);
+  }
+
+  private void OnRowClick(Booking booking)
+  {
+    this.NavigationManager.NavigateToAdmin($"/bookings/{booking.Id}/edit");
+  }
+}

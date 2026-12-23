@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Platformus.Content.Api\Platformus.Content.Api.csproj" />
+    <ProjectReference Include="..\..\src\Platformus.Content.Api.OpenApi\Platformus.Content.Api.OpenApi.csproj" />
+    <ProjectReference Include="..\..\src\Platformus.Core.Api\Platformus.Core.Api.csproj" />
+    <ProjectReference Include="..\..\src\Platformus.Core.Api.OpenApi\Platformus.Core.Api.OpenApi.csproj" />
+    <ProjectReference Include="..\..\src\Platformus.Files\Platformus.Files.csproj" />
+    <ProjectReference Include="..\..\src\Platformus.Installation.Api\Platformus.Installation.Api.csproj" />
+    <ProjectReference Include="..\..\src\Platformus.Website\Platformus.Website.csproj" />
+  </ItemGroup>
+
+</Project>

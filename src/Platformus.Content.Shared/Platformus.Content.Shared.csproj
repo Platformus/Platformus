@@ -1,0 +1,11 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>The member types of the Platformus content (text, HTML, numbers, dates, booleans, choices, files, relations, and URLs), the field types of the forms, and the content permissions.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Platformus.Core.Shared\Platformus.Core.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

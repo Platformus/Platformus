@@ -1,0 +1,72 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The selector of the culture the localized fields of a page are edited in. *@
+@namespace Platformus.Core.Admin.Components
+@using System.Globalization
+@inject ICultureCache CultureCache
+
+@if (Cultures != null)
+{
+  <div class="d-flex gap-2">
+    <div class="dropdown">
+      <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+        <CultureBadge CultureId="@Culture?.Id" />
+        @Cultures.FirstOrDefault(c => c.Id == Culture?.Id)?.Name
+      </button>
+      @* The menu is as wide as the toggle button (instead of the default 10rem), but not narrower than the *@
+      @* culture names.                                                                                     *@
+      <ul class="dropdown-menu dropdown-menu-end" style="--bs-dropdown-min-width: 100%;">
+        @foreach (Culture culture in Cultures)
+        {
+          <li>
+            <button type="button" class="dropdown-item" @onclick='() => OnCultureDropdownItemClick(culture)'>
+              <CultureBadge CultureId="@culture.Id" />
+              @culture.Name
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  </div>
+}
+
+@code {
+  /// <summary>Selected culture. It's changed by the selector, so it's bound (<c>@bind-Culture</c>).</summary>
+  [Parameter] public Culture? Culture { get; set; }
+
+  /// <summary>Fires when another culture is selected.</summary>
+  [Parameter] public EventCallback<Culture?> CultureChanged { get; set; }
+
+  /// <summary>
+  /// Culture a page starts with until the selector switches to the default culture of the content (see
+  /// <see cref="Culture.IsDefault"/>): the default one if it's already known, otherwise the current one.
+  /// </summary>
+  public static Culture DefaultCulture => new() { Id = defaultCultureId ?? CultureInfo.CurrentCulture.TwoLetterISOLanguageName };
+
+  // The default culture of the content, remembered so the next pages start with it.
+  private static string? defaultCultureId;
+
+  private IEnumerable<Culture>? Cultures { get; set; }
+
+  protected override async Task OnInitializedAsync()
+  {
+    this.Cultures = await this.CultureCache.GetCulturesAsync();
+
+    // The content is edited in the default culture first (or in the first one if there is no default culture).
+    Culture? defaultCulture = this.Cultures?.FirstOrDefault(c => c.IsDefault) ?? this.Cultures?.FirstOrDefault();
+
+    if (defaultCulture == null) return;
+
+    defaultCultureId = defaultCulture.Id;
+
+    if (this.Culture?.Id != defaultCulture.Id)
+      await this.OnCultureDropdownItemClick(defaultCulture);
+  }
+
+  private async Task OnCultureDropdownItemClick(Culture culture)
+  {
+    this.Culture = culture;
+    await CultureChanged.InvokeAsync(culture);
+  }
+}

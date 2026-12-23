@@ -1,0 +1,10 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The template of the landing pages of the site tests (it's set for the class in the options, see WebsiteFactory), with
+   the model type. *@
+@model Platformus.TestHost.LandingViewModel
+
+<h1 class="promo">@Model.Title</h1>
+<p class="promo__info">@Model.ClassCode #@Model.Id</p>
+<img image="@Model.Image" width="600" height="300" class="promo__image" />

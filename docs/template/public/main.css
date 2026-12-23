@@ -1,0 +1,53 @@
+﻿/* Platformus documentation: the brand color of the logo (as on platformus.net) instead of the Bootstrap blue. The links */
+/* on the light background are darker, as #e04030 has too little contrast for the small text.                         */
+:root,
+[data-bs-theme="light"] {
+  --bs-primary: #e04030;
+  --bs-primary-rgb: 224, 64, 48;
+  --bs-link-color: #c83526;
+  --bs-link-color-rgb: 200, 53, 38;
+  --bs-link-hover-color: #a82b1e;
+  --bs-link-hover-color-rgb: 168, 43, 30;
+}
+
+[data-bs-theme="dark"] {
+  --bs-primary: #e04030;
+  --bs-primary-rgb: 224, 64, 48;
+  --bs-link-color: #f07060;
+  --bs-link-color-rgb: 240, 112, 96;
+  --bs-link-hover-color: #ffa898;
+  --bs-link-hover-color-rgb: 255, 168, 152;
+}
+
+/* The logo has the size of the text of the navigation bar. */
+#logo {
+  width: 2rem;
+  height: 2rem;
+  margin-right: .5rem;
+}
+
+/* The focus of the fields and buttons in the brand color (Bootstrap compiles its own blue into them). */
+:root {
+  --bs-focus-ring-color: rgba(var(--bs-primary-rgb), .25);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: rgba(var(--bs-primary-rgb), .5);
+  box-shadow: 0 0 0 .25rem rgba(var(--bs-primary-rgb), .25);
+}
+
+.btn:focus-visible {
+  box-shadow: 0 0 0 .25rem rgba(var(--bs-primary-rgb), .25);
+}
+
+/* The table of contents clips what is outside of it, so the filter leaves room for its focus ring. */
+.toc-offcanvas .filter {
+  margin: .25rem .25rem .5rem;
+}
+
+/* The white screenshots on the white background: the border of the header, the radius of the search. */
+article img[src*="/screenshots/"] {
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+}

@@ -1,0 +1,82 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.AccessView)]
+@page "/roles/{id:int}"
+@inject IApiClient1K<int, Role, RoleFilter> RoleApiClient
+@inject IApiClient1K<int, Permission, PermissionFilter> PermissionApiClient
+@inject IApiClient2K<int, int, RolePermission, RolePermissionFilter> RolePermissionApiClient
+
+<PageTitle>@Role?.Name</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@Role?.Name">
+  <ContextActions>
+    <AuthorizeView Policy="@Shared.Permissions.AccessManage" Context="authorization">
+      <EditActionButton Url="@($"/roles/{Id}/edit")" />
+      <DeleteActionButton OnClick="@(() => DeleteAsync(RoleApiClient, Id, "/roles"))" />
+    </AuthorizeView>
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  @if (this.Role != null)
+  {
+    <dl>
+      <dt>
+        @CoreLocalizer["Name"]
+      </dt>
+      <dd>
+        @Role.Name
+      </dd>
+      <dt>
+        @CoreLocalizer["Code"]
+      </dt>
+      <dd>
+        @Role.Code
+      </dd>
+    </dl>
+    <Heading Level="2" Text="@CoreLocalizer["Permissions"]" />
+    <RelationCheckboxes Items="Permissions"
+                        Text="p => p.Name"
+                        IsChecked="p => this.Role!.RolePermissions!.Any(rp => rp.Permission!.Id == p.Id)"
+                        OnAdd="async p => (await this.RolePermissionApiClient.PostAsync(new RolePermission { Role = new Role { Id = this.Id }, Permission = p })).IsSucceeded"
+                        OnRemove="p => this.RolePermissionApiClient.DeleteAsync(this.Id, p.Id)"
+                        IsReadOnly="!CanManage" />
+  }
+</LoadingContent>
+
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  /// <summary>ID of the role.</summary>
+  [Parameter] public int Id { get; set; }
+
+  // Only the ones who can manage the access change the permissions of the role.
+  private bool CanManage { get; set; }
+
+  private Role? Role { get; set; }
+  private IEnumerable<Permission>? Permissions { get; set; }
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/roles", Text = this.CoreLocalizer["Roles"] }];
+    this.CanManage = await this.IsAuthorizedAsync(Shared.Permissions.AccessManage);
+    this.Role = await this.RoleApiClient.GetByIdAsync(
+      this.Id,
+      inclusions: [new InclusionBuilder<Role>().Add(r => r.RolePermissions).ThenAdd(rp => rp.Permission).Build()],
+      cancellationToken: cancellationToken
+    );
+
+    if (this.Role == null)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    // All the permissions are loaded (the list is limited to 10 items by default, and the modules add more, e.g. a pair
+    // per class).
+    this.Permissions = await this.PermissionApiClient.GetAllAsync(sort: "position", limit: 1000, cancellationToken: cancellationToken);
+  }
+}

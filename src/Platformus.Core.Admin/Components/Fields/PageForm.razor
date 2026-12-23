@@ -1,0 +1,41 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The form of a page: validates the model (using FluentValidation) and submits it. The form takes the whole width, *@
+@* only its inputs are limited (see the page-form class in app.css), so the rich text editors can be wide.        *@
+@namespace Platformus.Core.Admin.Components
+<EditForm class="page-form" EditContext="currentEditContext" OnValidSubmit="OnValidSubmit" OnSubmit="OnSubmit">
+  <FluentValidator />
+  @ChildContent
+</EditForm>
+
+@code {
+  /// <summary>Model to edit. Set either it or <see cref="EditContext"/>.</summary>
+  [Parameter] public object? Model { get; set; }
+
+  /// <summary>Edit context (when the page creates it itself). Set either it or <see cref="Model"/>.</summary>
+  [Parameter] public EditContext? EditContext { get; set; }
+
+  /// <summary>Fires when the form is submitted and the model is valid.</summary>
+  [Parameter] public EventCallback<EditContext> OnValidSubmit { get; set; }
+
+  /// <summary>Fires when the form is submitted, the page validates the model itself. Cannot be used together with <see cref="OnValidSubmit"/>.</summary>
+  [Parameter] public EventCallback<EditContext> OnSubmit { get; set; }
+
+  /// <summary>Fields and the buttons of the form.</summary>
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+
+  private EditContext? currentEditContext;
+
+  protected override void OnParametersSet()
+  {
+    // Only the edit context is passed to the EditForm (it is created once per model). Passing both the model and a null
+    // edit context makes the EditForm create a new edit context on every render, which re-creates the whole form (and
+    // loses the clicks and the validation messages).
+    if (this.EditContext != null)
+      this.currentEditContext = this.EditContext;
+
+    else if (this.Model != null && this.currentEditContext?.Model != this.Model)
+      this.currentEditContext = new EditContext(this.Model);
+  }
+}

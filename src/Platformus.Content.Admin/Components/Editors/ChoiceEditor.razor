@@ -1,0 +1,22 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits MemberValueEditorBase
+@attribute [MemberValueEditor(Shared.MemberValueEditors.Choice)]
+
+@* The editor of a choice: the checkboxes of the options if it has several values, a list otherwise. *@
+
+@if (Member.IsMultiple())
+{
+  <CheckboxListField DisplayName="@(Member.Name ?? string.Empty)" Options="Member.GetOptions()" Values="Value.Strings" Error="@Error" OnChanged="OnChanged" />
+}
+@* A value that isn't one of the options (e.g. a removed one) is offered too, so it stays visible. *@
+else
+{
+  <SelectField TValue="string" id="@FieldId" DisplayName="@Member.Name" @bind-Value="Value.StringValue">
+    @foreach (string? option in Member.GetOptions().Append(Value.StringValue).Where(o => !string.IsNullOrEmpty(o)).Distinct())
+    {
+      <SelectOption Value="@option" Text="@option" />
+    }
+  </SelectField>
+}

@@ -1,0 +1,57 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* An action button with an icon (e.g. in a heading or a table row): a link if the address is set, a button *@
+@* otherwise. On the narrow screens only the icon is shown.                                                 *@
+@namespace Platformus.Core.Admin.Components
+@inject NavigationManager NavigationManager
+@if (Url != null)
+{
+  <a class="@CssClass" href="@NavigationManager.ToAdminUrl(Url)" target="@(IsExternal ? "_blank" : null)" rel="@(IsExternal ? "noopener" : null)" title="@Text" aria-label="@Text">@Content</a>
+}
+else
+{
+  <button type="button" class="@CssClass" title="@Text" aria-label="@Text" @onclick="OnClick">@Content</button>
+}
+
+@code {
+  /// <summary>Name of a Bootstrap Icons icon without the "bi-" prefix (e.g. "plus-lg").</summary>
+  [Parameter, EditorRequired] public string Icon { get; set; } = string.Empty;
+
+  /// <summary>Text of the button (hidden on the narrow screens and for the icon-only buttons).</summary>
+  [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+
+  /// <summary>Color. The action buttons are always outlined.</summary>
+  [Parameter] public ButtonColor Color { get; set; } = ButtonColor.Secondary;
+
+  /// <summary>Size (e.g. small in a table row).</summary>
+  [Parameter] public ButtonSize Size { get; set; } = ButtonSize.Default;
+
+  /// <summary>Whether only the icon is shown (e.g. in a table row), the text is the tooltip then.</summary>
+  [Parameter] public bool IsIconOnly { get; set; }
+
+  /// <summary>
+  /// Address the button leads to (then it's a link): a path of the admin panel (e.g. "/forms") or an absolute URL; or
+  /// null if it runs the action.
+  /// </summary>
+  [Parameter] public string? Url { get; set; }
+
+  /// <summary>
+  /// Whether the address leads outside the admin panel (e.g. to a page of the website), it opens in a new tab then.
+  /// </summary>
+  [Parameter] public bool IsExternal { get; set; }
+
+  /// <summary>Action the button runs if there is no address.</summary>
+  [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+
+  private string CssClass => $"{ButtonCssClass.GetOutline(this.Color, this.Size)} text-nowrap";
+
+  private RenderFragment Content =>
+    @<text>
+      <i class="bi bi-@(Icon)"></i>
+      @if (!IsIconOnly)
+      {
+        <span class="d-none d-md-inline ms-1">@Text</span>
+      }
+    </text>;
+}

@@ -1,0 +1,591 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    Microsoft ResX Schema
+
+    Version 2.0
+
+    The primary goals of this format is to allow a simple XML format
+    that is mostly human readable. The generation and parsing of the
+    various data types are done through the TypeConverter classes
+    associated with the data types.
+
+    Example:
+
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+
+    There are any number of "resheader" rows that contain simple
+    name/value pairs.
+
+    Each data row contains a name, and value. The row also contains a
+    type or mimetype. Type corresponds to a .NET class that support
+    text/value conversion through the TypeConverter architecture.
+    Classes that don't support this are serialized and stored with the
+    mimetype set.
+
+    The mimetype is used for serialized objects, and tells the
+    ResXResourceReader how to depersist the object. This is currently not
+    extensible. For a given mimetype the value must be set accordingly:
+
+    Note - application/x-microsoft.net.object.binary.base64 is the format
+    that the ResXResourceWriter will generate, however the reader can
+    read any of the formats listed below.
+
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Classes" xml:space="preserve">
+    <value>Classes</value>
+  </data>
+  <data name="FormHandlers" xml:space="preserve">
+    <value>Handlers</value>
+  </data>
+  <data name="Navigation.Content" xml:space="preserve">
+    <value>Content</value>
+  </data>
+  <data name="Forms" xml:space="preserve">
+    <value>Forms</value>
+  </data>
+  <data name="Members" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="Menus" xml:space="preserve">
+    <value>Menus</value>
+  </data>
+  <data name="Objects.Created" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="Objects.CreateObject" xml:space="preserve">
+    <value>Create object</value>
+  </data>
+  <data name="Objects.CreateObject.Title" xml:space="preserve">
+    <value>Create object</value>
+  </data>
+  <data name="Objects.Draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="Objects.Duplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="Objects.Duplicated" xml:space="preserve">
+    <value>The copy has been created as a draft.</value>
+  </data>
+  <data name="Objects.EditObject.Title" xml:space="preserve">
+    <value>Edit object</value>
+  </data>
+  <data name="Objects.Modified" xml:space="preserve">
+    <value>Modified</value>
+  </data>
+  <data name="Objects.OpenOnWebsite" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Objects.Publish" xml:space="preserve">
+    <value>Publish</value>
+  </data>
+  <data name="Objects.Published" xml:space="preserve">
+    <value>Published</value>
+  </data>
+  <data name="Objects.RelatedObjects" xml:space="preserve">
+    <value>Related objects</value>
+  </data>
+  <data name="Objects.SelectObject" xml:space="preserve">
+    <value>Select object</value>
+  </data>
+  <data name="Objects.SelectObjects" xml:space="preserve">
+    <value>Select objects</value>
+  </data>
+  <data name="Objects.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Objects.Unpublish" xml:space="preserve">
+    <value>Unpublish</value>
+  </data>
+  <data name="Objects.Validation.Class" xml:space="preserve">
+    <value>Some of the selected objects no longer exist or belong to another class.</value>
+  </data>
+  <data name="Objects.Validation.Extensions" xml:space="preserve">
+    <value>Allowed file types: {0}.</value>
+  </data>
+  <data name="Objects.Validation.Integer" xml:space="preserve">
+    <value>The value must be an integer.</value>
+  </data>
+  <data name="Objects.Validation.MaxCount" xml:space="preserve">
+    <value>There can’t be more than {0} values.</value>
+  </data>
+  <data name="Objects.Validation.MaxLength" xml:space="preserve">
+    <value>The value can’t be longer than {0} characters.</value>
+  </data>
+  <data name="Objects.Validation.MaxValue" xml:space="preserve">
+    <value>The value can’t be greater than {0}.</value>
+  </data>
+  <data name="Objects.Validation.MinValue" xml:space="preserve">
+    <value>The value can’t be less than {0}.</value>
+  </data>
+  <data name="Objects.Validation.MissingFile" xml:space="preserve">
+    <value>The file no longer exists.</value>
+  </data>
+  <data name="Objects.Validation.Multiple" xml:space="preserve">
+    <value>Only one value can be selected.</value>
+  </data>
+  <data name="Objects.Validation.Option" xml:space="preserve">
+    <value>The value isn’t one of the options.</value>
+  </data>
+  <data name="Objects.Validation.Required" xml:space="preserve">
+    <value>The value is required.</value>
+  </data>
+  <data name="Objects.Validation.UniqueUrl" xml:space="preserve">
+    <value>The URL is already used by another object.</value>
+  </data>
+  <data name="Objects.Validation.Url" xml:space="preserve">
+    <value>The URL must start with a slash and can’t end with one or contain spaces, “?” and “#” (e.g. /about).</value>
+  </data>
+  <data name="Menus.CreateMenu" xml:space="preserve">
+    <value>Create menu</value>
+  </data>
+  <data name="Menus.CreateMenu.Title" xml:space="preserve">
+    <value>Create menu</value>
+  </data>
+  <data name="Menus.EditMenu.Title" xml:space="preserve">
+    <value>Edit menu</value>
+  </data>
+  <data name="Menus.MaxDepth" xml:space="preserve">
+    <value>Maximum nesting level</value>
+  </data>
+  <data name="MenuItems.CreateMenuItem" xml:space="preserve">
+    <value>Create menu item</value>
+  </data>
+  <data name="MenuItems.CreateSubMenuItem" xml:space="preserve">
+    <value>Create subitem</value>
+  </data>
+  <data name="MenuItems.CreateMenuItem.Title" xml:space="preserve">
+    <value>Create menu item</value>
+  </data>
+  <data name="MenuItems.EditMenuItem.Title" xml:space="preserve">
+    <value>Edit menu item</value>
+  </data>
+  <data name="MenuItems.Url" xml:space="preserve">
+    <value>URL</value>
+  </data>
+  <data name="Forms.CreateForm" xml:space="preserve">
+    <value>Create form</value>
+  </data>
+  <data name="Forms.CreateForm.Title" xml:space="preserve">
+    <value>Create form</value>
+  </data>
+  <data name="Forms.EditForm.Title" xml:space="preserve">
+    <value>Edit form</value>
+  </data>
+  <data name="Forms.RedirectUrl" xml:space="preserve">
+    <value>URL after submission</value>
+  </data>
+  <data name="Forms.SubmitButtonTitle" xml:space="preserve">
+    <value>Submit button title</value>
+  </data>
+  <data name="Fields.CreateField" xml:space="preserve">
+    <value>Create field</value>
+  </data>
+  <data name="Fields.CreateField.Title" xml:space="preserve">
+    <value>Create field</value>
+  </data>
+  <data name="Fields.EditField.Title" xml:space="preserve">
+    <value>Edit field</value>
+  </data>
+  <data name="Fields.FileExtensions" xml:space="preserve">
+    <value>Allowed extensions (comma-separated)</value>
+  </data>
+  <data name="Fields.FileExtensions.Default" xml:space="preserve">
+    <value>From the configuration</value>
+  </data>
+  <data name="Fields.FileExtensions.Hint" xml:space="preserve">
+    <value>If not set, the extensions of the configuration are allowed (the documents and the images by default).</value>
+  </data>
+  <data name="Fields.IsRequired" xml:space="preserve">
+    <value>Required</value>
+  </data>
+  <data name="FieldOptions.CreateFieldOption" xml:space="preserve">
+    <value>Create option</value>
+  </data>
+  <data name="FieldOptions.CreateFieldOption.Title" xml:space="preserve">
+    <value>Create option</value>
+  </data>
+  <data name="FieldOptions.EditFieldOption.Title" xml:space="preserve">
+    <value>Edit option</value>
+  </data>
+  <data name="FormHandlers.CreateFormHandler" xml:space="preserve">
+    <value>Create handler</value>
+  </data>
+  <data name="FormHandlers.CreateFormHandler.Title" xml:space="preserve">
+    <value>Create handler</value>
+  </data>
+  <data name="FormHandlers.EditFormHandler.Title" xml:space="preserve">
+    <value>Edit handler</value>
+  </data>
+  <data name="FormHandlers.Email" xml:space="preserve">
+    <value>Send by email</value>
+  </data>
+  <data name="FormHandlers.Handler" xml:space="preserve">
+    <value>Handler</value>
+  </data>
+  <data name="FormHandlers.Hint" xml:space="preserve">
+    <value>The handlers are run one by one when the form is submitted (e.g. an object is created, then an email is sent).</value>
+  </data>
+  <data name="FormHandlers.Object" xml:space="preserve">
+    <value>Create object</value>
+  </data>
+  <data name="FormHandlers.Parameters" xml:space="preserve">
+    <value>Parameters</value>
+  </data>
+  <data name="FormHandlerParameters.Class" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="FormHandlerParameters.IsPublished" xml:space="preserve">
+    <value>Publish at once</value>
+  </data>
+  <data name="FormHandlerParameters.Recipients" xml:space="preserve">
+    <value>Email addresses</value>
+  </data>
+  <data name="FieldTypes.Checkbox" xml:space="preserve">
+    <value>Checkbox</value>
+  </data>
+  <data name="FieldTypes.CloudflareTurnstile" xml:space="preserve">
+    <value>Cloudflare Turnstile</value>
+  </data>
+  <data name="FieldTypes.DropDownList" xml:space="preserve">
+    <value>Drop down list</value>
+  </data>
+  <data name="FieldTypes.FileUpload" xml:space="preserve">
+    <value>File upload</value>
+  </data>
+  <data name="FieldTypes.GoogleReCaptcha" xml:space="preserve">
+    <value>Google reCAPTCHA</value>
+  </data>
+  <data name="FieldTypes.RadioButtonList" xml:space="preserve">
+    <value>Radio button list</value>
+  </data>
+  <data name="FieldTypes.TextArea" xml:space="preserve">
+    <value>Text area</value>
+  </data>
+  <data name="FieldTypes.TextBox" xml:space="preserve">
+    <value>Text box</value>
+  </data>
+  <data name="Classes.Api" xml:space="preserve">
+    <value>API</value>
+  </data>
+  <data name="Classes.ApiAccess.Anyone" xml:space="preserve">
+    <value>Anyone</value>
+  </data>
+  <data name="Classes.ApiAccess.Permission" xml:space="preserve">
+    <value>By permission</value>
+  </data>
+  <data name="Classes.ApiAccess.Policy" xml:space="preserve">
+    <value>By policy</value>
+  </data>
+  <data name="Classes.Slug" xml:space="preserve">
+    <value>Slug</value>
+  </data>
+  <data name="Classes.Slug.Hint" xml:space="preserve">
+    <value>the address of the objects in the API and the admin panel.</value>
+  </data>
+  <data name="Classes.Api.Hint" xml:space="preserve">
+    <value>Users with the {0} or {1} permission (including API keys) always have access.</value>
+  </data>
+  <data name="Classes.ApiPolicy" xml:space="preserve">
+    <value>Policy</value>
+  </data>
+  <data name="Classes.ApiPolicyNotFound" xml:space="preserve">
+    <value>There is no policy with this name.</value>
+  </data>
+  <data name="Classes.SelectFile" xml:space="preserve">
+    <value>Select file</value>
+  </data>
+  <data name="Classes.CreateClass" xml:space="preserve">
+    <value>Create class</value>
+  </data>
+  <data name="Classes.CreateClass.Title" xml:space="preserve">
+    <value>Create class</value>
+  </data>
+  <data name="Classes.EditClass.Title" xml:space="preserve">
+    <value>Edit class</value>
+  </data>
+  <data name="Classes.Export" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="Classes.ExportAll" xml:space="preserve">
+    <value>Export all</value>
+  </data>
+  <data name="Classes.Import" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="Classes.ImportAction" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="Classes.ImportAction.Create" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Classes.ImportAction.Skip" xml:space="preserve">
+    <value>Exists</value>
+  </data>
+  <data name="Classes.ImportAction.SkipDifferent" xml:space="preserve">
+    <value>Exists, differs</value>
+  </data>
+  <data name="Classes.Imported" xml:space="preserve">
+    <value>The data model has been imported.</value>
+  </data>
+  <data name="Classes.ImportErrors" xml:space="preserve">
+    <value>Errors</value>
+  </data>
+  <data name="Classes.ImportFailed" xml:space="preserve">
+    <value>The data model isn’t imported, see the errors.</value>
+  </data>
+  <data name="Classes.ImportFileTooLarge" xml:space="preserve">
+    <value>The file is too large to be a data model.</value>
+  </data>
+  <data name="Classes.ImportDataModel.Hint" xml:space="preserve">
+    <value>Classes and members that aren’t here are created, existing ones (matched by code) are skipped and never changed or deleted. The file is checked first, and nothing is imported if there is an error.</value>
+  </data>
+  <data name="Classes.ImportDataModel.Title" xml:space="preserve">
+    <value>Import data model</value>
+  </data>
+  <data name="Classes.ImportNothing" xml:space="preserve">
+    <value>Everything in the file is here already, there is nothing to import.</value>
+  </data>
+  <data name="Classes.PluralName" xml:space="preserve">
+    <value>Plural name</value>
+  </data>
+  <data name="Classes.ShowInMenu" xml:space="preserve">
+    <value>Show in menu</value>
+  </data>
+  <data name="Classes.Menu" xml:space="preserve">
+    <value>Menu</value>
+  </data>
+  <data name="Classes.ShowInMenu.Hint" xml:space="preserve">
+    <value>the item shows the plural name.</value>
+  </data>
+  <data name="Classes.ShowInMenu.Singleton.Hint" xml:space="preserve">
+    <value>the item shows the name.</value>
+  </data>
+  <data name="Classes.Group" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="Classes.Group.Placeholder" xml:space="preserve">
+    <value>None (a separate item)</value>
+  </data>
+  <data name="Classes.Icon" xml:space="preserve">
+    <value>Icon</value>
+  </data>
+  <data name="Classes.Objects" xml:space="preserve">
+    <value>Objects</value>
+  </data>
+  <data name="Classes.Objects.Many" xml:space="preserve">
+    <value>Many</value>
+  </data>
+  <data name="Classes.Objects.One" xml:space="preserve">
+    <value>One</value>
+  </data>
+  <data name="Members.CreateMember" xml:space="preserve">
+    <value>Create member</value>
+  </data>
+  <data name="Members.CreateMember.Title" xml:space="preserve">
+    <value>Create member</value>
+  </data>
+  <data name="Members.EditMember.Title" xml:space="preserve">
+    <value>Edit member</value>
+  </data>
+  <data name="Members.Filterable" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="Members.Localize" xml:space="preserve">
+    <value>Localize</value>
+  </data>
+  <data name="Members.Localizable" xml:space="preserve">
+    <value>Localizable</value>
+  </data>
+  <data name="Members.ShowInTable" xml:space="preserve">
+    <value>Show in table</value>
+  </data>
+  <data name="Members.ShownInTable" xml:space="preserve">
+    <value>In table</value>
+  </data>
+  <data name="Members.Title" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Members.UseAsFilter" xml:space="preserve">
+    <value>Use as filter</value>
+  </data>
+  <data name="Members.UseAsTitle" xml:space="preserve">
+    <value>Use as object title</value>
+  </data>
+  <data name="MemberTypes.BooleanFlag" xml:space="preserve">
+    <value>Boolean flag</value>
+  </data>
+  <data name="MemberTypes.Choice" xml:space="preserve">
+    <value>Choice</value>
+  </data>
+  <data name="MemberTypes.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="MemberTypes.DateTime" xml:space="preserve">
+    <value>Date and time</value>
+  </data>
+  <data name="MemberTypes.DecimalNumber" xml:space="preserve">
+    <value>Decimal number</value>
+  </data>
+  <data name="MemberTypes.File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="MemberTypes.Html" xml:space="preserve">
+    <value>HTML</value>
+  </data>
+  <data name="MemberTypes.Image" xml:space="preserve">
+    <value>Image</value>
+  </data>
+  <data name="MemberTypes.IntegerNumber" xml:space="preserve">
+    <value>Integer number</value>
+  </data>
+  <data name="MemberTypes.MultilinePlainText" xml:space="preserve">
+    <value>Multiline plain text</value>
+  </data>
+  <data name="MemberTypes.Relation" xml:space="preserve">
+    <value>Relation</value>
+  </data>
+  <data name="MemberTypes.SingleLinePlainText" xml:space="preserve">
+    <value>Single line plain text</value>
+  </data>
+  <data name="MemberTypes.Url" xml:space="preserve">
+    <value>URL</value>
+  </data>
+  <data name="MemberTypeParameters.Class" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="MemberTypeParameters.Extensions" xml:space="preserve">
+    <value>Allowed extensions (comma-separated)</value>
+  </data>
+  <data name="MemberTypeParameters.Folder" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="MemberTypeParameters.Folder.Hint" xml:space="preserve">
+    <value>Uploaded files are moved here when the object is saved (to the top level if no folder is chosen). They are private in a private folder.</value>
+  </data>
+  <data name="MemberTypeParameters.Height" xml:space="preserve">
+    <value>Height</value>
+  </data>
+  <data name="MemberTypeParameters.IsMultiple" xml:space="preserve">
+    <value>Values</value>
+  </data>
+  <data name="MemberTypeParameters.IsMultiple.Multiple" xml:space="preserve">
+    <value>Multiple</value>
+  </data>
+  <data name="MemberTypeParameters.IsMultiple.Single" xml:space="preserve">
+    <value>Single</value>
+  </data>
+  <data name="MemberTypeParameters.IsRequired" xml:space="preserve">
+    <value>Required</value>
+  </data>
+  <data name="MemberTypeParameters.MaxCount" xml:space="preserve">
+    <value>Max count</value>
+  </data>
+  <data name="MemberTypeParameters.MaxLength" xml:space="preserve">
+    <value>Max length</value>
+  </data>
+  <data name="MemberTypeParameters.MaxValue" xml:space="preserve">
+    <value>Max value</value>
+  </data>
+  <data name="MemberTypeParameters.MinValue" xml:space="preserve">
+    <value>Min value</value>
+  </data>
+  <data name="MemberTypeParameters.Options" xml:space="preserve">
+    <value>Options (one per line)</value>
+  </data>
+  <data name="MemberTypeParameters.Subfolder" xml:space="preserve">
+    <value>Subfolder</value>
+  </data>
+  <data name="MemberTypeParameters.Subfolder.Hint" xml:space="preserve">
+    <value>E.g. “{objectId}” or “{yyyy}/{MM}”: {objectId} is the object ID, {yyyy}, {MM}, and {dd} are the date it’s saved. Missing folders are created.</value>
+  </data>
+  <data name="MemberTypeParameters.Width" xml:space="preserve">
+    <value>Width</value>
+  </data>
+</root>

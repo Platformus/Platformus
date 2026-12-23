@@ -1,0 +1,14 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The content at the right edge of a row of buttons (e.g. a link to another page). It's placed inside Buttons, after *@
+@* the buttons.                                                                                                       *@
+@namespace Platformus.Core.Admin.Components
+<div class="d-flex align-items-center gap-3 ms-auto">
+  @ChildContent
+</div>
+
+@code {
+  /// <summary>Content at the right edge (e.g. a link to another page).</summary>
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+}

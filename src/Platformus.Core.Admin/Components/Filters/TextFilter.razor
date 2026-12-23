@@ -1,0 +1,54 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A filter field by a text (the values that contain it). *@
+@namespace Platformus.Core.Admin.Components
+@implements IFilterField
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+<div class="mb-3">
+  <label class="form-label" for="@FilteringPropertyPath">@Label</label>
+  <input class="form-control" id="@FilteringPropertyPath" type="text" @bind="Value" />
+</div>
+
+@code {
+  /// <summary>Filter the field belongs to.</summary>
+  [CascadingParameter(Name = "Parent")] public Filter Parent { get; set; } = default!;
+
+  /// <summary>Label of the field (it's also shown in the active filters).</summary>
+  [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+  /// <summary>Property path the items are filtered by (e.g. "name").</summary>
+  [Parameter, EditorRequired] public string FilteringPropertyPath { get; set; } = string.Empty;
+
+  public string? DisplayValue => string.IsNullOrEmpty(this.Value) ? null : this.Value;
+
+  private string? Value { get; set; }
+  private string QueryParameterName => $"{this.FilteringPropertyPath}.contains";
+
+  public IReadOnlyDictionary<string, string?> GetValues()
+  {
+    return new Dictionary<string, string?>
+    {
+      { this.QueryParameterName, this.Value }
+    };
+  }
+
+  public void ReadValues()
+  {
+    this.Value = this.Parent?.GetQueryValue(this.QueryParameterName);
+    this.StateHasChanged();
+  }
+
+  public void Reset()
+  {
+    this.Value = null;
+    this.StateHasChanged();
+  }
+
+  protected override void OnInitialized()
+  {
+    this.Parent?.AddFilterField(this);
+    this.Value = this.Parent?.GetQueryValue(this.QueryParameterName);
+  }
+}

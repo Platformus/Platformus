@@ -1,0 +1,9 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* Cloudflare Turnstile with the site key of the "Forms" configuration section. *@
+@model FieldViewModel
+@inject Microsoft.Extensions.Options.IOptions<Platformus.Content.Domain.Services.FormSubmissions.FormOptions> FormOptions
+
+<div class="field__captcha cf-turnstile" id="field@(Model.Code)" data-sitekey="@FormOptions.Value.CloudflareTurnstileSiteKey"></div>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>

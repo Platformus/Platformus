@@ -1,0 +1,9 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits MemberValueEditorBase
+@attribute [MemberValueEditor(Shared.MemberValueEditors.Checkbox)]
+
+@* The editor of a flag. *@
+
+<CheckboxField id="@FieldId" DisplayName="@Member.Name" @bind-Value="Value.BooleanValue" />

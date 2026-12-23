@@ -1,0 +1,164 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ContentView)]
+@page "/forms"
+@inject IApiClient1K<int, Form, FormFilter> FormApiClient
+@inject IApiClient1K<int, Field, FieldFilter> FieldApiClient
+@inject IApiClient1K<int, FieldOption, FieldOptionFilter> FieldOptionApiClient
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<PageTitle>@ContentLocalizer["Forms"]</PageTitle>
+
+<Heading Text="@ContentLocalizer["Forms"]">
+  <ContextActions>
+    <AuthorizeView Policy="@Shared.Permissions.ContentManage" Context="authorization">
+      <CreateActionButton Text="@ContentLocalizer["Forms.CreateForm"]" Url="/forms/create" />
+    </AuthorizeView>
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  @if (Forms != null)
+  {
+    if (!Forms.Any())
+    {
+      <NothingFound />
+    }
+
+    foreach (Form form in Forms)
+    {
+      <TreeNode Title="@form.Name" OnClick="() => OnFormClick(form)">
+        <ContextActions>
+          <AuthorizeView Policy="@Shared.Permissions.ContentManage" Context="authorization">
+            <CreateActionButton Text="@ContentLocalizer["Fields.CreateField"]" Size="ButtonSize.Small" Url="@($"/forms/{form.Id}/fields/create")" />
+            <EditActionButton Size="ButtonSize.Small" IsIconOnly="true" Url="@($"/forms/{form.Id}/edit")" />
+            <DeleteActionButton Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => DeleteAsync(FormApiClient, form.Id)" />
+          </AuthorizeView>
+        </ContextActions>
+        <ChildContent>
+          <SortableTree TItem="FormTreeItem"
+                        Items="TreeItems[form.Id]"
+                        Key="i => i.Key"
+                        ParentKey="i => i.ParentKey"
+                        Position="i => i.Position"
+                        OnReorder="OnTreeItemsReorder"
+                        OnItemClick="i => OnTreeItemClick(form, i)"
+                        Context="node">
+            <ChildContent>
+              @if (node.Item.FieldOption == null)
+              {
+                Field field = node.Item.Field;
+
+                <span>@field.Localized().Name</span>
+                @if (field.IsRequired)
+                {
+                  <span class="text-danger" title="@ContentLocalizer["Fields.IsRequired"]">*</span>
+                }
+                <Badge>@ContentLocalizer[field.FieldType?.Name ?? string.Empty]</Badge>
+              }
+              else
+              {
+                <span>@node.Item.FieldOption.Localized().Value</span>
+              }
+            </ChildContent>
+            <ItemButtons>
+              <AuthorizeView Policy="@Shared.Permissions.ContentManage" Context="authorization">
+                @if (node.Item.FieldOption == null)
+                {
+                  Field field = node.Item.Field;
+
+                  @if (Shared.FieldTypes.HasOptions(field.FieldType?.Id))
+                  {
+                    <CreateActionButton Text="@ContentLocalizer["FieldOptions.CreateFieldOption"]" Size="ButtonSize.Small" IsIconOnly="true" Url="@($"/forms/{form.Id}/fields/{field.Id}/field-options/create")" />
+                  }
+                  <EditActionButton Size="ButtonSize.Small" IsIconOnly="true" Url="@($"/forms/{form.Id}/fields/{field.Id}/edit")" />
+                  <DeleteActionButton Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => DeleteAsync(FieldApiClient, field.Id)" />
+                }
+                else
+                {
+                  Field field = node.Item.Field;
+                  FieldOption fieldOption = node.Item.FieldOption;
+
+                  <EditActionButton Size="ButtonSize.Small" IsIconOnly="true" Url="@($"/forms/{form.Id}/fields/{field.Id}/field-options/{fieldOption.Id}/edit")" />
+                  <DeleteActionButton Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => DeleteAsync(FieldOptionApiClient, fieldOption.Id)" />
+                }
+              </AuthorizeView>
+            </ItemButtons>
+          </SortableTree>
+        </ChildContent>
+      </TreeNode>
+    }
+  }
+</LoadingContent>
+
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  private IPagedEnumerable<Form>? Forms { get; set; }
+  private Dictionary<int, List<FormTreeItem>> TreeItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.Forms = await this.FormApiClient.GetAllAsync(
+      sort: "name",
+      inclusions: [
+        new InclusionBuilder<Form>().Add(f => f.Fields).ThenAdd(f => f.LocalizedFields).Build(),
+        new InclusionBuilder<Form>().Add(f => f.Fields).ThenAdd(f => f.FieldType).Build(),
+        new InclusionBuilder<Form>().Add(f => f.Fields).ThenAdd(f => f.FieldOptions).ThenAdd(fo => fo.LocalizedFieldOptions).Build()
+      ],
+      cancellationToken: cancellationToken
+    );
+
+    // The fields and their options are shown as one tree: the options are the children of their fields.
+    this.TreeItems = (this.Forms ?? Enumerable.Empty<Form>()).ToDictionary(
+      f => f.Id,
+      f => (f.Fields ?? Enumerable.Empty<Field>())
+        .SelectMany(field => (field.FieldOptions ?? Enumerable.Empty<FieldOption>())
+          .Select(fo => new FormTreeItem(field, fo))
+          .Prepend(new FormTreeItem(field)))
+        .ToList()
+    );
+  }
+
+  private void OnFormClick(Form form)
+  {
+    this.NavigationManager.NavigateToAdmin($"/forms/{form.Id}");
+  }
+
+  private void OnTreeItemClick(Form form, FormTreeItem item)
+  {
+    this.NavigationManager.NavigateToAdmin(
+      item.FieldOption == null
+        ? $"/forms/{form.Id}/fields/{item.Field.Id}"
+        : $"/forms/{form.Id}/fields/{item.Field.Id}/field-options/{item.FieldOption.Id}"
+    );
+  }
+
+  private async Task OnTreeItemsReorder(IReadOnlyList<FormTreeItem> items)
+  {
+    // Only the changed positions are saved. If saving fails, the list is reloaded to show the actual order.
+    for (int i = 0; i < items.Count; i++)
+    {
+      FormTreeItem item = items[i];
+      int position = i + 1;
+
+      if (item.Position == position) continue;
+
+      bool isPatched = item.FieldOption == null
+        ? await this.FieldApiClient.PatchAsync(item.Field.Id, f => f.Position, (int?)position)
+        : await this.FieldOptionApiClient.PatchAsync(item.FieldOption.Id, fo => fo.Position, (int?)position);
+
+      if (!isPatched)
+      {
+        await this.ReloadAsync();
+        return;
+      }
+
+      if (item.FieldOption == null)
+        item.Field.Position = position;
+
+      else item.FieldOption.Position = position;
+    }
+  }
+}

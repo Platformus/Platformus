@@ -1,0 +1,120 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.AccessView)]
+@page "/users/{id:int}"
+@inject IApiClient1K<int, User, UserFilter> UserApiClient
+@inject IApiClient1K<int, Credential, CredentialFilter> CredentialApiClient
+@inject IApiClient1K<int, Role, RoleFilter> RoleApiClient
+@inject IApiClient2K<int, int, UserRole, UserRoleFilter> UserRoleApiClient
+
+<PageTitle>@User?.Name</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@User?.Name">
+  <ContextActions>
+    <AuthorizeView Policy="@Shared.Permissions.AccessManage" Context="authorization">
+      <EditActionButton Url="@($"/users/{Id}/edit")" />
+      <DeleteActionButton OnClick="@(() => DeleteAsync(UserApiClient, Id, "/users"))" />
+    </AuthorizeView>
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  @if (this.User != null)
+  {
+    <dl>
+      <dt>
+        @CoreLocalizer["Users.FullName"]
+      </dt>
+      <dd>
+        @User.Name
+      </dd>
+      <dt>
+        @CoreLocalizer["Users.Registered"]
+      </dt>
+      <dd>
+        @User.Created.ToShortDateAndTimeString()
+      </dd>
+    </dl>
+    <Heading Level="2" Text="@CoreLocalizer["Credentials"]">
+      <ContextActions>
+        <AuthorizeView Policy="@Shared.Permissions.AccessManage" Context="authorization">
+          <CreateActionButton Text="@CoreLocalizer["Credentials.CreateCredential"]" Size="ButtonSize.Small" Url="@($"/users/{Id}/credentials/create")" />
+        </AuthorizeView>
+      </ContextActions>
+    </Heading>
+    <CompactTable IsEmpty="!User.Credentials!.Any()">
+      <TableHeader>
+        <th>@CoreLocalizer["Credentials.CredentialType"]</th>
+        <th>@CoreLocalizer["Credentials.Identifier"]</th>
+        <th>&nbsp;</th>
+      </TableHeader>
+      <TableBody>
+        <tbody>
+          @foreach (Credential credential in User.Credentials!)
+          {
+            <tr role="button" @onclick="() => OnCredentialRowClick(credential)">
+              <td>@CoreLocalizer[credential.CredentialType!.Name!]</td>
+              <td>@credential.Identifier</td>
+              <ButtonsTableCell>
+                <AuthorizeView Policy="@Shared.Permissions.AccessManage" Context="authorization">
+                  <EditActionButton Size="ButtonSize.Small" IsIconOnly="true" Url="@($"/users/{Id}/credentials/{credential.Id}/edit")" />
+                  <DeleteActionButton Size="ButtonSize.Small" IsIconOnly="true" OnClick="() => DeleteAsync(CredentialApiClient, credential.Id)" />
+                </AuthorizeView>
+              </ButtonsTableCell>
+            </tr>
+          }
+        </tbody>
+      </TableBody>
+    </CompactTable>
+    <Heading Level="2" Text="@CoreLocalizer["Roles"]" />
+    <RelationCheckboxes Items="Roles"
+                        Text="r => r.Name"
+                        IsChecked="r => this.User!.UserRoles!.Any(ur => ur.Role!.Id == r.Id)"
+                        OnAdd="async r => (await this.UserRoleApiClient.PostAsync(new UserRole { User = new User { Id = this.Id }, Role = r })).IsSucceeded"
+                        OnRemove="r => this.UserRoleApiClient.DeleteAsync(this.Id, r.Id)"
+                        IsReadOnly="!CanManage" />
+  }
+</LoadingContent>
+
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  /// <summary>ID of the user.</summary>
+  [Parameter] public int Id { get; set; }
+
+  // Only the ones who can manage the access change the roles of the user.
+  private bool CanManage { get; set; }
+
+  private User? User { get; set; }
+  private IEnumerable<Role>? Roles { get; set; }
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/users", Text = this.CoreLocalizer["Users"] }];
+    this.CanManage = await this.IsAuthorizedAsync(Shared.Permissions.AccessManage);
+    this.User = await this.UserApiClient.GetByIdAsync(
+      this.Id,
+      inclusions: [
+        new InclusionBuilder<User>().Add(u => u.Credentials).ThenAdd(c => c.CredentialType).Build(),
+        new InclusionBuilder<User>().Add(u => u.UserRoles).ThenAdd(ur => ur.Role).Build()
+      ],
+      cancellationToken: cancellationToken
+    );
+
+    if (this.User == null)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    this.Roles = await this.RoleApiClient.GetAllAsync(sort: "position", limit: 1000, cancellationToken: cancellationToken);
+  }
+
+  private void OnCredentialRowClick(Credential credential)
+  {
+    this.NavigationManager.NavigateToAdmin($"/users/{this.Id}/credentials/{credential.Id}");
+  }
+}

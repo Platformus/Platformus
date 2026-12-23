@@ -1,0 +1,22 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The default markup of a menu item with its nested ones (see MenuViewComponent), the app replaces it with its own
+   "Views/Shared/_MenuItem.cshtml". The classes of the nested items have the level (e.g. "menu__item-level-2"). *@
+@model MenuItemViewModel
+@{
+  string? levelSuffix = Model.Level == 1 ? null : $"-level-{Model.Level}";
+}
+
+<div class="menu__item@(levelSuffix) @(Model.IsActive ? $"menu__item--active{levelSuffix}" : null)">
+  <a class="menu__item-name@(levelSuffix) @(Model.IsActive ? $"menu__item-name--active{levelSuffix}" : null)" href="@Model.Url">@Model.Name</a>
+  @if (Model.MenuItems.Count != 0)
+  {
+    <div class="menu__items-level-@(Model.Level + 1)">
+      @foreach (MenuItemViewModel menuItem in Model.MenuItems)
+      {
+        <partial name="_MenuItem" model="menuItem" />
+      }
+    </div>
+  }
+</div>

@@ -1,0 +1,16 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* An explanation on a page (e.g. what a form does or what to do next). *@
+@namespace Platformus.Core.Admin.Components
+<p class="@CssClass">@ChildContent</p>
+
+@code {
+  /// <summary>Explanation.</summary>
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+
+  /// <summary>CSS classes added to the hint ones (e.g. "mt-3" to separate it from the fields above).</summary>
+  [Parameter] public string? Class { get; set; }
+
+  private string CssClass => string.IsNullOrEmpty(this.Class) ? "text-body-secondary" : $"text-body-secondary {this.Class}";
+}

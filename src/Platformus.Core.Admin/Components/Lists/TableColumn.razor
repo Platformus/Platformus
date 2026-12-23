@@ -1,0 +1,64 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A column of a Table: its header (a click sorts the items, if the sorting property path is set) and its *@
+@* cell template.                                                                                         *@
+@namespace Platformus.Core.Admin.Components
+@typeparam TItem
+@inject NavigationManager NavigationManager
+
+<th role="@(string.IsNullOrEmpty(SortingPropertyPath) ? null : "button")" @onclick="OnClick">
+  @Title
+  @if (this.IsSortedAscending == true)
+  {
+    <i class="bi bi-sort-alpha-down ms-1"></i>
+  }
+  else if (this.IsSortedAscending == false)
+  {
+    <i class="bi bi-sort-alpha-up ms-1"></i>
+  }
+</th>
+
+@code {
+  /// <summary>Table the column belongs to.</summary>
+  [CascadingParameter(Name = "Parent")] public Table<TItem> Parent { get; set; } = default!;
+
+  /// <summary>CSS classes of the cells (e.g. "text-end").</summary>
+  [Parameter] public string? CssClass { get; set; }
+
+  /// <summary>Header text.</summary>
+  [Parameter] public string Title { get; set; } = string.Empty;
+
+  /// <summary>Property path the items are sorted by when the header is clicked (e.g. "name"), or null if the column isn't sortable.</summary>
+  [Parameter] public string? SortingPropertyPath { get; set; }
+
+  /// <summary>Content of a cell.</summary>
+  [Parameter] public RenderFragment<TItem> CellTemplate { get; set; } = default!;
+
+  /// <summary>Current sorting from the URL (e.g. "-name" for the descending order).</summary>
+  [Parameter, SupplyParameterFromQuery]
+  public string? Sort { get; set; }
+
+  // The items are sorted by the default sorting of the table until another one is chosen.
+  private string? CurrentSort => string.IsNullOrEmpty(this.Sort) ? this.Parent?.Sort : this.Sort;
+
+  private bool? IsSortedAscending => this.IsSortedByCurrentSortingPropertyPath ? this.CurrentSort?.StartsWith('-') == false : null;
+  private bool IsSortedByCurrentSortingPropertyPath => string.Equals(this.CurrentSort?.TrimStart('-') ?? string.Empty, this.SortingPropertyPath, StringComparison.OrdinalIgnoreCase);
+
+  protected override void OnInitialized()
+  {
+    this.Parent?.AddColumn(this);
+    base.OnInitialized();
+  }
+
+  private void OnClick()
+  {
+    if (string.IsNullOrEmpty(this.SortingPropertyPath)) return;
+
+    // The sort is in lowercase as all the URL parameters of the admin panel (the API ignores case).
+    string sort = (this.IsSortedAscending == true ? $"-{this.SortingPropertyPath}" : this.SortingPropertyPath).ToLowerInvariant();
+
+    // The sorted list starts from the first page.
+    this.NavigationManager.NavigateTo(this.NavigationManager.GetUriWithQueryParameters(new Dictionary<string, object?> { ["sort"] = sort, ["offset"] = null }));
+  }
+}

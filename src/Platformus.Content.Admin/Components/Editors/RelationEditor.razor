@@ -1,0 +1,9 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits MemberValueEditorBase
+@attribute [MemberValueEditor(Shared.MemberValueEditors.Relation)]
+
+@* The editor of the related objects (the edited object itself can't be selected). *@
+
+<RelationField Member="Member" ObjectIds="Value.ObjectIds" ExcludedId="ObjectId" Error="@Error" OnChanged="OnChanged" />

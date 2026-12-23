@@ -1,0 +1,63 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.AccessManage)]
+@page "/users/create"
+@page "/users/{id:int}/edit"
+@inject IApiClient1K<int, User, UserFilter> UserApiClient
+
+<PageTitle>@(Id == null ? CoreLocalizer["Users.CreateUser.Title"] : CoreLocalizer["Users.EditUser.Title"])</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@(Id == null ? CoreLocalizer["Users.CreateUser.Title"] : CoreLocalizer["Users.EditUser.Title"])" />
+<LoadingContent IsLoaded="IsLoaded">
+  <PageForm Model="User" OnValidSubmit="OnValidSubmit">
+    <TextField DisplayName="@CoreLocalizer["Users.FullName"]" @bind-Value="User.Name" />
+    <Buttons>
+      <SaveButton />
+      <CancelButton Url="@($"/users{(Id == null ? null : $"/{Id}")}")" />
+    </Buttons>
+  </PageForm>
+</LoadingContent>
+
+@code {
+  /// <summary>ID of the edited user, or null if a new one is created.</summary>
+  [Parameter] public int? Id { get; set; }
+
+  private User User { get; set; } = new();
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/users", Text = this.CoreLocalizer["Users"] }];
+
+    if (this.Id == null) return;
+
+    User? user = await this.UserApiClient.GetByIdAsync((int)this.Id, cancellationToken: cancellationToken);
+
+    if (user == null)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    this.User = user;
+    this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/users/{this.Id}", Text = user.Name });
+  }
+
+  private async Task OnValidSubmit()
+  {
+    if (this.Id == null)
+      this.User.Created = DateTime.UtcNow;
+
+    ApiResult<User> result = this.Id == null
+      ? await this.UserApiClient.PostAsync(this.User)
+      : await this.UserApiClient.PutAsync(this.User);
+
+    if (!result.IsSucceeded) return;
+
+    this.Id ??= result.Value?.Id;
+    this.NavigationManager.NavigateToAdmin($"/users/{this.Id}");
+  }
+}

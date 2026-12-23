@@ -1,0 +1,50 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The dialog that asks to confirm an action (e.g. a deletion). It's shown by the ShowAsync method, which returns *@
+@* the answer.                                                                                                    *@
+@namespace Platformus.Core.Admin.Components
+<Dialog @ref="dialog" Title="@Title" TitleId="confirmDialogTitle" CloseText="@Options.NoButtonText" IsCentered="true" OnShown="OnShown" OnClosing="() => CloseAsync(false)">
+  <ChildContent>@Message</ChildContent>
+  <Footer>
+    <Button Text="@Options.YesButtonText" Color="Options.YesButtonColor" OnClick="() => CloseAsync(true)" />
+    <Button Text="@Options.NoButtonText" OnClick="() => CloseAsync(false)" @ref="noButton" />
+  </Footer>
+</Dialog>
+
+@code {
+  private string? Title { get; set; }
+  private string? Message { get; set; }
+  private ConfirmDialogOptions Options { get; set; } = new();
+  private Dialog dialog = default!;
+  private Button noButton = default!;
+  private TaskCompletionSource<bool>? answer;
+
+  /// <summary>Shows the dialog and waits for the answer.</summary>
+  /// <returns><c>true</c> if the action is confirmed, <c>false</c> if it is canceled.</returns>
+  public Task<bool> ShowAsync(string title, string message, ConfirmDialogOptions? options = null)
+  {
+    // The previous question (if any) is considered canceled.
+    this.answer?.TrySetResult(false);
+    this.answer = new TaskCompletionSource<bool>();
+    this.Title = title;
+    this.Message = message;
+    this.Options = options ?? new ConfirmDialogOptions();
+    this.StateHasChanged();
+    this.dialog.Show();
+    return this.answer.Task;
+  }
+
+  // The safe answer is focused, so Enter doesn't confirm the action by accident (and Esc works right away).
+  private async Task OnShown()
+  {
+    await this.noButton.FocusAsync();
+  }
+
+  private async Task CloseAsync(bool isConfirmed)
+  {
+    this.answer?.TrySetResult(isConfirmed);
+    this.answer = null;
+    await this.dialog.HideAsync();
+  }
+}

@@ -1,0 +1,16 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The thumbnail of an image that opens the image itself. The alternative text is the one of the culture. *@
+@namespace Platformus.Core.Admin.Components
+<a href="@File.Url" target="_blank">
+  <img class="img-thumbnail object-fit-contain" src="@File.GetImageUrl(512, 512, contain: true)" alt="@File.GetAlt(CultureId)" style="width: 16rem; max-height: 16rem;" />
+</a>
+
+@code {
+  /// <summary>Image file.</summary>
+  [Parameter, EditorRequired] public File File { get; set; } = default!;
+
+  /// <summary>Culture of the alternative text, the current one by default.</summary>
+  [Parameter] public string? CultureId { get; set; }
+}

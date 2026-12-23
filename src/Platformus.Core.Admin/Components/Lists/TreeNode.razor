@@ -1,0 +1,41 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The root node of a tree (e.g. a menu): a card with the title, the description, and the buttons in the header, and *@
+@* the child nodes (a SortableTree) in the body. A click on the header (not on the buttons) opens the node.          *@
+@namespace Platformus.Core.Admin.Components
+<div class="card mb-3">
+  <div class="card-header d-flex align-items-center gap-2 bg-body-tertiary" role="@(OnClick.HasDelegate ? "button" : null)" @onclick="OnClick">
+    <span class="fw-bold">@Title</span>
+    @if (!string.IsNullOrEmpty(Description))
+    {
+      <small class="text-body-secondary">@Description</small>
+    }
+    @if (ContextActions != null)
+    {
+      <div class="ms-auto" @onclick:stopPropagation="true">
+        <Buttons Size="ButtonSize.Small">
+          @ContextActions
+        </Buttons>
+      </div>
+    }
+  </div>
+  @ChildContent
+</div>
+
+@code {
+  /// <summary>Title in the header (e.g. the name of a menu).</summary>
+  [Parameter, EditorRequired] public string? Title { get; set; }
+
+  /// <summary>Secondary text shown after the title (e.g. the code).</summary>
+  [Parameter] public string? Description { get; set; }
+
+  /// <summary>Buttons of the node (shown on the right side of the header).</summary>
+  [Parameter] public RenderFragment? ContextActions { get; set; }
+
+  /// <summary>Fires when the header is clicked (e.g. opens the menu).</summary>
+  [Parameter] public EventCallback OnClick { get; set; }
+
+  /// <summary>Child nodes (usually a SortableTree).</summary>
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+}

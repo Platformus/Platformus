@@ -1,0 +1,12 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* Shown when there is no page at the address, or the page has nothing to show at it (e.g. its item has been deleted, *@
+@* see NavigationManager.NotFound). The router renders it without the default layout, so it sets the layout itself.   *@
+@layout MainLayout
+@page "/not-found"
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+<PageTitle>@CoreLocalizer["NotFound.Title"]</PageTitle>
+
+<Heading Text="@CoreLocalizer["NotFound.Title"]" />
+<Hint>@CoreLocalizer["NotFound.Message"]</Hint>

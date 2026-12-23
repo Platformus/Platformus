@@ -1,0 +1,50 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The links to the first, previous, next, and last pages, and to the pages around the active one. *@
+@namespace Platformus.Core.Admin.Components
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+<nav aria-label="@CoreLocalizer["Pagination"]">
+  <ul class="pagination">
+    @PageLink(1, "chevron-double-left", ActivePageNumber <= 1)
+    @PageLink(ActivePageNumber - 1, "chevron-left", ActivePageNumber <= 1)
+    @for (int pageNumber = FirstShownPageNumber; pageNumber <= LastShownPageNumber; pageNumber++)
+    {
+      int number = pageNumber;
+
+      <li class="page-item @(number == ActivePageNumber ? "active" : null)">
+        <button type="button" class="page-link" @onclick="() => OnPageClick(number)">@number</button>
+      </li>
+    }
+    @PageLink(ActivePageNumber + 1, "chevron-right", ActivePageNumber >= TotalPages)
+    @PageLink(TotalPages, "chevron-double-right", ActivePageNumber >= TotalPages)
+  </ul>
+</nav>
+
+@code {
+  // How many page numbers are shown around the active one.
+  private const int ShownPageCount = 5;
+
+  /// <summary>Number of the current page, starting from 1.</summary>
+  [Parameter] public int ActivePageNumber { get; set; }
+
+  /// <summary>Number of the pages.</summary>
+  [Parameter] public int TotalPages { get; set; }
+
+  /// <summary>Fires when another page is selected, with its number.</summary>
+  [Parameter] public EventCallback<int> OnPageChange { get; set; }
+
+  private int FirstShownPageNumber => Math.Max(1, Math.Min(this.ActivePageNumber - ShownPageCount / 2, this.TotalPages - ShownPageCount + 1));
+  private int LastShownPageNumber => Math.Min(this.TotalPages, this.FirstShownPageNumber + ShownPageCount - 1);
+
+  private RenderFragment PageLink(int pageNumber, string icon, bool isDisabled) =>
+    @<li class="page-item @(isDisabled ? "disabled" : null)">
+      <button type="button" class="page-link" disabled="@isDisabled" @onclick="() => OnPageClick(pageNumber)"><i class="bi bi-@(icon)"></i></button>
+    </li>;
+
+  private async Task OnPageClick(int pageNumber)
+  {
+    if (pageNumber != this.ActivePageNumber)
+      await this.OnPageChange.InvokeAsync(pageNumber);
+  }
+}

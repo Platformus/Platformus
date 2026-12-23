@@ -1,0 +1,92 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ContentView)]
+@page "/forms/{formId:int}/form-handlers/{id:int}"
+@inject IApiClient1K<int, FormHandler, FormHandlerFilter> FormHandlerApiClient
+@inject IApiClient1K<int, Class, ClassFilter> ClassApiClient
+@inject FormHandlerTypeApiClient FormHandlerTypeApiClient
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<PageTitle>@Name</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@Name">
+  <ContextActions>
+    <AuthorizeView Policy="@Shared.Permissions.ContentManage" Context="authorization">
+      <EditActionButton Url="@($"/forms/{FormId}/form-handlers/{Id}/edit")" />
+      <DeleteActionButton OnClick="@(() => DeleteAsync(FormHandlerApiClient, Id, $"/forms/{FormId}"))" />
+    </AuthorizeView>
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  @if (FormHandler != null)
+  {
+    <dl>
+      @foreach (Shared.FormHandlerParameter parameter in FormHandlerType?.Parameters ?? [])
+      {
+        <dt>
+          @ContentLocalizer[parameter.Name]
+        </dt>
+        <dd>
+          @GetParameterValue(parameter)
+        </dd>
+      }
+    </dl>
+  }
+</LoadingContent>
+
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  /// <summary>ID of the form the handler belongs to.</summary>
+  [Parameter] public int FormId { get; set; }
+
+  /// <summary>ID of the handler.</summary>
+  [Parameter] public int Id { get; set; }
+
+  private FormHandler? FormHandler { get; set; }
+  private FormHandlerType? FormHandlerType { get; set; }
+  private Dictionary<int, string> ClassNames { get; set; } = [];
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  // The name of a handler that isn't registered anymore (e.g. its class is renamed) is its class name.
+  private string? Name => this.FormHandlerType?.Name == null ? this.FormHandler?.CSharpClassName : this.ContentLocalizer[this.FormHandlerType.Name];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/forms", Text = this.ContentLocalizer["Forms"] }];
+    this.FormHandler = await this.FormHandlerApiClient.GetByIdAsync(this.Id, inclusions: [new Inclusion<FormHandler>(fh => fh.Form)], cancellationToken: cancellationToken);
+
+    // The handler must belong to the form in the address.
+    if (this.FormHandler?.Form == null || this.FormHandler.Form.Id != this.FormId)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    this.FormHandlerType = (await this.FormHandlerTypeApiClient.GetAllAsync(cancellationToken: cancellationToken)).FirstOrDefault(fht => fht.CSharpClassName == this.FormHandler.CSharpClassName);
+    this.ClassNames = (await this.ClassApiClient.GetAllAsync(sort: "name", limit: 1000, cancellationToken: cancellationToken))?.ToDictionary(c => c.Id, c => c.PluralName ?? c.Name ?? string.Empty) ?? [];
+    this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/forms/{this.FormId}", Text = this.FormHandler.Form.Name });
+  }
+
+  private string? GetParameterValue(Shared.FormHandlerParameter parameter)
+  {
+    JsonObject? parameters = this.FormHandler!.Parameters;
+
+    switch (parameter.Editor)
+    {
+      case Shared.FormHandlerParameterEditors.Checkbox:
+        return this.CoreLocalizer.YesNo(Shared.JsonParameters.GetBoolean(parameters, parameter.Code));
+
+      case Shared.FormHandlerParameterEditors.ClassSelect:
+        int? classId = Shared.JsonParameters.GetInteger(parameters, parameter.Code);
+
+        return classId != null && this.ClassNames.TryGetValue((int)classId, out string? className) ? className : null;
+
+      default:
+        return Shared.JsonParameters.GetString(parameters, parameter.Code);
+    }
+  }
+}

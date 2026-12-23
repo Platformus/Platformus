@@ -1,0 +1,11 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The spinner shown while the data is loaded (e.g. by LoadingContent). *@
+@namespace Platformus.Core.Admin.Components
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+<div class="loading-spinner d-flex justify-content-center py-5">
+  <div class="spinner-border text-secondary" role="status">
+    <span class="visually-hidden">@CoreLocalizer["Loading"]</span>
+  </div>
+</div>

@@ -1,0 +1,45 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A drop-down field of a form with its label and validation message (see Select). The options are the SelectOption  *@
+@* components, an empty one goes first. The value can be a property of the page that sets the one of the model (e.g. *@
+@* the ID of the category of a product), then the model one is passed as ValidationFor, so the result of its         *@
+@* validation is shown.                                                                                              *@
+@namespace Platformus.Core.Admin.Components
+@inherits InputSelect<TValue>
+@typeparam TValue
+@using System.Linq.Expressions
+
+<div class="mb-3">
+  @if (!string.IsNullOrWhiteSpace(DisplayName ?? ValueExpression!.GetDisplayName()))
+  {
+    <label class="form-label" for="@this.GetId()">@(DisplayName ?? ValueExpression!.GetDisplayName())</label>
+  }
+  <Select TValue="TValue" Id="@this.GetId()" Value="CurrentValue" ValueChanged="OnSelectValueChange" InputCssClass="@ValidationCssClass" AdditionalAttributes="AdditionalAttributes">
+    @ChildContent
+  </Select>
+  @if (this.ValidationFor != null)
+  {
+    <ValidationMessage class="invalid-feedback d-block" For="ValidationFor" />
+  }
+  else if (this.ValueExpression != null)
+  {
+    <ValidationMessage class="invalid-feedback d-block" For=@ValueExpression />
+  }
+</div>
+
+@code {
+  /// <summary>Property of the model the value sets (e.g. the category of a product), if it isn't the value itself.</summary>
+  [Parameter] public Expression<Func<object?>>? ValidationFor { get; set; }
+
+  private string? ValidationCssClass => (this.ValidationFor == null ? this.CssClass : this.EditContext.FieldCssClass(FieldIdentifier.Create(this.ValidationFor))).ToBootstrapValidationClasses();
+
+  // The property of the model is validated again, so its message disappears once a value is selected.
+  private void OnSelectValueChange(TValue? value)
+  {
+    this.CurrentValue = value;
+
+    if (this.ValidationFor != null)
+      this.EditContext.NotifyFieldChanged(FieldIdentifier.Create(this.ValidationFor));
+  }
+}

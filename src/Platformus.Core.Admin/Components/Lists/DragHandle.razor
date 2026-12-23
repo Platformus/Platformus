@@ -1,0 +1,15 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The handle to drag an item of a SortableTree or a row of a SortableTableBody (only the handle starts *@
+@* the dragging).                                                                                       *@
+@namespace Platformus.Core.Admin.Components
+<span class="@CssClass"><i class="bi bi-grip-vertical text-body-tertiary"></i></span>
+
+@code {
+  /// <summary>CSS class of the handle.</summary>
+  public const string CssClass = "sortable-handle";
+
+  /// <summary>CSS selector the sortable components use to find the handle.</summary>
+  public const string Selector = "." + CssClass;
+}

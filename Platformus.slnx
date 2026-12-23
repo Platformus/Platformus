@@ -1,0 +1,55 @@
+﻿<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="src/Directory.Build.props" />
+    <File Path="src/Directory.Packages.props" />
+  </Folder>
+  <Folder Name="/Core/">
+    <Project Path="src/Platformus.Core.Shared/Platformus.Core.Shared.csproj" />
+    <Project Path="src/Platformus.Core.Data.Entities/Platformus.Core.Data.Entities.csproj" />
+    <Project Path="src/Platformus.Core.Data/Platformus.Core.Data.csproj" />
+    <Project Path="src/Platformus.Core.Domain.Models/Platformus.Core.Domain.Models.csproj" />
+    <Project Path="src/Platformus.Core.Domain.Services/Platformus.Core.Domain.Services.csproj" />
+    <Project Path="src/Platformus.Core.Api.Dto/Platformus.Core.Api.Dto.csproj" />
+    <Project Path="src/Platformus.Core.Api/Platformus.Core.Api.csproj" />
+    <Project Path="src/Platformus.Core.Api.OpenApi/Platformus.Core.Api.OpenApi.csproj" />
+    <Project Path="src/Platformus.Core.Admin/Platformus.Core.Admin.csproj" />
+    <Project Path="src/Platformus.Core.Admin.Hosting/Platformus.Core.Admin.Hosting.csproj" />
+  </Folder>
+  <Folder Name="/FileStorage/">
+    <Project Path="src/Platformus.FileStorage.S3/Platformus.FileStorage.S3.csproj" />
+    <Project Path="src/Platformus.FileStorage.AzureBlob/Platformus.FileStorage.AzureBlob.csproj" />
+  </Folder>
+  <Folder Name="/Files/">
+    <Project Path="src/Platformus.Files/Platformus.Files.csproj" />
+  </Folder>
+  <Folder Name="/Installation/">
+    <Project Path="src/Platformus.Installation.Api/Platformus.Installation.Api.csproj" />
+    <Project Path="src/Platformus.Installation.Admin/Platformus.Installation.Admin.csproj" />
+  </Folder>
+  <Folder Name="/Content/">
+    <Project Path="src/Platformus.Content.Shared/Platformus.Content.Shared.csproj" />
+    <Project Path="src/Platformus.Content.Data.Entities/Platformus.Content.Data.Entities.csproj" />
+    <Project Path="src/Platformus.Content.Data/Platformus.Content.Data.csproj" />
+    <Project Path="src/Platformus.Content.Domain.Models/Platformus.Content.Domain.Models.csproj" />
+    <Project Path="src/Platformus.Content.Domain.Services/Platformus.Content.Domain.Services.csproj" />
+    <Project Path="src/Platformus.Content.Api.Dto/Platformus.Content.Api.Dto.csproj" />
+    <Project Path="src/Platformus.Content.Api/Platformus.Content.Api.csproj" />
+    <Project Path="src/Platformus.Content.Api.OpenApi/Platformus.Content.Api.OpenApi.csproj" />
+    <Project Path="src/Platformus.Content.Admin/Platformus.Content.Admin.csproj" />
+  </Folder>
+  <Folder Name="/Website/">
+    <Project Path="src/Platformus.Website/Platformus.Website.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <File Path="tests/Directory.Build.props" />
+    <File Path="tests/Directory.Packages.props" />
+    <File Path="tests/README.md" />
+    <Project Path="tests/Platformus.TestHost/Platformus.TestHost.csproj" />
+    <Project Path="tests/Platformus.UnitTests/Platformus.UnitTests.csproj" />
+    <Project Path="tests/Platformus.IntegrationTests/Platformus.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/Templates/">
+    <File Path="templates/Platformus.Templates/README.md" />
+    <Project Path="templates/Platformus.Templates/Platformus.Templates.csproj" />
+  </Folder>
+</Solution>

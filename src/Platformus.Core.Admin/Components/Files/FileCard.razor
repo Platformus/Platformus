@@ -1,0 +1,47 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The card of a file or folder in the file manager with its preview (an image, or the icon of the type). The preview *@
+@* is a link. If the card has no actions, the whole card is clickable.                                                *@
+@namespace Platformus.Core.Admin.Components
+@inject NavigationManager NavigationManager
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+<div class="card h-100" title="@File.Name">
+  <a class="ratio ratio-4x3 @(Actions == null ? "stretched-link" : null) d-block bg-body-tertiary border-bottom rounded-top overflow-hidden" href="@NavigationManager.ToAdminUrl(Url)" target="@(IsExternal ? "_blank" : null)" rel="@(IsExternal ? "noopener" : null)">
+    @if (File.IsImage())
+    {
+      @* The whole image is shown (as the thumbnail of the image field), so its sides aren't cut off. *@
+      <img class="object-fit-contain" src="@File.GetImageUrl(512, 512, contain: true)" alt="" loading="lazy" />
+    }
+    else
+    {
+      <span class="d-flex justify-content-center align-items-center fs-1 @(File.IsFolder ? "text-warning" : "text-body-tertiary")"><i class="bi @File.GetIcon()"></i></span>
+    }
+  </a>
+  <div class="card-body d-flex align-items-start gap-2 p-2">
+    @* The zero minimum width lets the long names be truncated. *@
+    <div class="flex-grow-1" style="min-width: 0;">
+      <div class="small text-truncate"><PrivateFileIcon File="File" /> @File.Name</div>
+      <div class="small text-body-tertiary">@(File.IsFolder ? CoreLocalizer["Files.Folder"] : File.GetFormattedSize())</div>
+    </div>
+    @Actions
+  </div>
+</div>
+
+@code {
+  /// <summary>File or folder.</summary>
+  [Parameter, EditorRequired] public File File { get; set; } = default!;
+
+  /// <summary>
+  /// Address the preview leads to (e.g. the folder in the file manager, or the file itself): a path of the admin panel
+  /// or an absolute URL.
+  /// </summary>
+  [Parameter, EditorRequired] public string Url { get; set; } = default!;
+
+  /// <summary>Whether the address leads outside the admin panel (e.g. to the file), it opens in a new tab then.</summary>
+  [Parameter] public bool IsExternal { get; set; }
+
+  /// <summary>Buttons next to the name (e.g. to edit or to delete the file).</summary>
+  [Parameter] public RenderFragment? Actions { get; set; }
+}

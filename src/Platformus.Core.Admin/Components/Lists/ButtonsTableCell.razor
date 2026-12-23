@@ -1,0 +1,16 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The cell of a table with the buttons of a row (e.g. edit and delete). A click on the buttons does not click *@
+@* the row.                                                                                                    *@
+@namespace Platformus.Core.Admin.Components
+<td class="text-end text-nowrap">
+  <span class="d-inline-flex gap-1" @onclick:stopPropagation="true">
+    @ChildContent
+  </span>
+</td>
+
+@code {
+  /// <summary>Buttons of a row.</summary>
+  [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+}

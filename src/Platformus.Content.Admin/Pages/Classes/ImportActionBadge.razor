@@ -1,0 +1,24 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* What the import of a data model does with a class or a member (see DataModelImportActions). *@
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+@switch (Action)
+{
+  case DataModelImportActions.Create:
+    <Badge Type="BadgeType.Success">@ContentLocalizer["Classes.ImportAction.Create"]</Badge>
+    break;
+
+  case DataModelImportActions.SkipDifferent:
+    <Badge Type="BadgeType.Warning">@ContentLocalizer["Classes.ImportAction.SkipDifferent"]</Badge>
+    break;
+
+  case DataModelImportActions.Skip:
+    <Badge>@ContentLocalizer["Classes.ImportAction.Skip"]</Badge>
+    break;
+}
+
+@code {
+  /// <summary>Action, one of DataModelImportActions.</summary>
+  [Parameter] public string? Action { get; set; }
+}

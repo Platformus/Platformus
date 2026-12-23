@@ -1,0 +1,14 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The template of the pages of the site tests: the main menu, the title, the culture the page is shown in, the image
+   (responsive, as a preview, and with the invalid widths) and the booking form. *@
+@model IDictionary<string, object?>
+
+<nav><vc:menu code="Main" /></nav>
+<h1>@Model["Title"]</h1>
+<p class="culture">@System.Globalization.CultureInfo.CurrentUICulture.Name</p>
+<img image="@Model["Image"]" sizes="100vw" class="page__image" />
+<img image="@Model["Image"]" width="300" height="200" alt="Preview" />
+<img image="@Model["Image"]" image-widths="wide, " alt="Invalid widths" />
+<vc:form code="Booking" />

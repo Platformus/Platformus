@@ -1,0 +1,600 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    Microsoft ResX Schema
+
+    Version 2.0
+
+    The primary goals of this format is to allow a simple XML format
+    that is mostly human readable. The generation and parsing of the
+    various data types are done through the TypeConverter classes
+    associated with the data types.
+
+    Example:
+
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+
+    There are any number of "resheader" rows that contain simple
+    name/value pairs.
+
+    Each data row contains a name, and value. The row also contains a
+    type or mimetype. Type corresponds to a .NET class that support
+    text/value conversion through the TypeConverter architecture.
+    Classes that don't support this are serialized and stored with the
+    mimetype set.
+
+    The mimetype is used for serialized objects, and tells the
+    ResXResourceReader how to depersist the object. This is currently not
+    extensible. For a given mimetype the value must be set accordingly:
+
+    Note - application/x-microsoft.net.object.binary.base64 is the format
+    that the ResXResourceWriter will generate, however the reader can
+    read any of the formats listed below.
+
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Access" xml:space="preserve">
+    <value>Access</value>
+  </data>
+  <data name="AccessDenied.Title" xml:space="preserve">
+    <value>Access denied</value>
+  </data>
+  <data name="ApiError" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Breadcrumb" xml:space="preserve">
+    <value>Breadcrumb</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Configuration" xml:space="preserve">
+    <value>Configuration</value>
+  </data>
+  <data name="Configurations" xml:space="preserve">
+    <value>Configurations</value>
+  </data>
+  <data name="Credentials" xml:space="preserve">
+    <value>Credentials</value>
+  </data>
+  <data name="Cultures" xml:space="preserve">
+    <value>Cultures</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>Files</value>
+  </data>
+  <data name="Filter" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="ResetPassword.Title" xml:space="preserve">
+    <value>Reset password</value>
+  </data>
+  <data name="Home" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Login.Title" xml:space="preserve">
+    <value>Log in</value>
+  </data>
+  <data name="LogOut" xml:space="preserve">
+    <value>Log out</value>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="NotFound.Title" xml:space="preserve">
+    <value>Not found</value>
+  </data>
+  <data name="NothingFound" xml:space="preserve">
+    <value>Nothing found</value>
+  </data>
+  <data name="Pagination" xml:space="preserve">
+    <value>Pagination</value>
+  </data>
+  <data name="Permission" xml:space="preserve">
+    <value>Permission</value>
+  </data>
+  <data name="Permissions" xml:space="preserve">
+    <value>Permissions</value>
+  </data>
+  <data name="Profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="SetPassword.Title" xml:space="preserve">
+    <value>Set new password</value>
+  </data>
+  <data name="Role" xml:space="preserve">
+    <value>Role</value>
+  </data>
+  <data name="Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="Users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="Value" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="Table.BulkActions" xml:space="preserve">
+    <value>Actions on the selected items</value>
+  </data>
+  <data name="Table.ClearSelection" xml:space="preserve">
+    <value>Clear selection</value>
+  </data>
+  <data name="Table.Items" xml:space="preserve">
+    <value>items</value>
+  </data>
+  <data name="Table.Of" xml:space="preserve">
+    <value>of</value>
+  </data>
+  <data name="Table.SelectAll" xml:space="preserve">
+    <value>Select all</value>
+  </data>
+  <data name="Table.Selected" xml:space="preserve">
+    <value>Selected: {0}</value>
+  </data>
+  <data name="Calendar.Previous" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Calendar.Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Calendar.Open" xml:space="preserve">
+    <value>Open the calendar</value>
+  </data>
+  <data name="Filters.Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="BulkActions.Done" xml:space="preserve">
+    <value>Done for all the selected items ({0}).</value>
+  </data>
+  <data name="BulkActions.PartiallyDone" xml:space="preserve">
+    <value>Done for {0} of {1} items, the others failed.</value>
+  </data>
+  <data name="DeleteConfirmation.Message" xml:space="preserve">
+    <value>This can’t be undone.</value>
+  </data>
+  <data name="DeleteConfirmation.Title" xml:space="preserve">
+    <value>Delete the item?</value>
+  </data>
+  <data name="DeleteConfirmation.Several.Title" xml:space="preserve">
+    <value>Delete the selected items ({0})?</value>
+  </data>
+  <data name="ApiError.Failed" xml:space="preserve">
+    <value>The request failed.</value>
+  </data>
+  <data name="ApiError.BadRequest" xml:space="preserve">
+    <value>Invalid request.</value>
+  </data>
+  <data name="ApiError.Forbidden" xml:space="preserve">
+    <value>Access denied.</value>
+  </data>
+  <data name="ApiError.NotFound" xml:space="preserve">
+    <value>Not found.</value>
+  </data>
+  <data name="ApiError.ServerError" xml:space="preserve">
+    <value>Server error, try again later.</value>
+  </data>
+  <data name="ApiError.TooLarge" xml:space="preserve">
+    <value>The request is too large.</value>
+  </data>
+  <data name="ApiError.Unavailable" xml:space="preserve">
+    <value>The server is unavailable, check the connection and try again.</value>
+  </data>
+  <data name="AccessDenied.Message" xml:space="preserve">
+    <value>You don’t have the permissions to open this page.</value>
+  </data>
+  <data name="NotFound.Message" xml:space="preserve">
+    <value>There’s nothing at this address.</value>
+  </data>
+  <data name="Themes.Auto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="Themes.Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Themes.Light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Home.AddingWidget" xml:space="preserve">
+    <value>Adding a widget</value>
+  </data>
+  <data name="Home.AddingWidget.Description" xml:space="preserve">
+    <value>Create a component with the widget content and return it from the HomePageWidgets property of your project’s admin panel module (the one added by AddPlatformusAdmin).</value>
+  </data>
+  <data name="Home.NoWidgets" xml:space="preserve">
+    <value>The home page shows application widgets (e.g. the latest orders or some statistics), but there are none yet.</value>
+  </data>
+  <data name="Lists.ViewAll" xml:space="preserve">
+    <value>View all</value>
+  </data>
+  <data name="Login.ResetPassword" xml:space="preserve">
+    <value>Reset password</value>
+  </data>
+  <data name="ResetPassword.Hint" xml:space="preserve">
+    <value>Enter the email you log in with, and we will send you a link to set a new password.</value>
+  </data>
+  <data name="ResetPassword.Send" xml:space="preserve">
+    <value>Send link</value>
+  </data>
+  <data name="ResetPassword.Sent" xml:space="preserve">
+    <value>If there is an account with this email, we have sent a link to it. Check your inbox (and the spam folder).</value>
+  </data>
+  <data name="SetPassword.Done" xml:space="preserve">
+    <value>The password has been changed, log in with the new one.</value>
+  </data>
+  <data name="SetPassword.InvalidLink" xml:space="preserve">
+    <value>The link is incomplete. Open it from the email once again or request a new one.</value>
+  </data>
+  <data name="SetPassword.RequestNewLink" xml:space="preserve">
+    <value>Request new link</value>
+  </data>
+  <data name="SetPassword.Set" xml:space="preserve">
+    <value>Set password</value>
+  </data>
+  <data name="Profile.ChangeEmail" xml:space="preserve">
+    <value>Change email</value>
+  </data>
+  <data name="Profile.ChangeEmail.Hint" xml:space="preserve">
+    <value>We will send a link to the new email. The email will be changed once you follow it.</value>
+  </data>
+  <data name="Profile.ChangePassword" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="Profile.ChangeEmail.Title" xml:space="preserve">
+    <value>Change email</value>
+  </data>
+  <data name="Profile.ChangePassword.Title" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="Profile.ConfirmEmail" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="Profile.ConfirmNewEmail.Hint" xml:space="preserve">
+    <value>Confirm that you want to use this email to log in.</value>
+  </data>
+  <data name="Profile.ConfirmNewEmail.Title" xml:space="preserve">
+    <value>Confirm new email</value>
+  </data>
+  <data name="Profile.CurrentPassword" xml:space="preserve">
+    <value>Current password</value>
+  </data>
+  <data name="Profile.EditProfile.Title" xml:space="preserve">
+    <value>Edit profile</value>
+  </data>
+  <data name="Profile.EmailChanged" xml:space="preserve">
+    <value>The email has been changed, use it to log in from now on.</value>
+  </data>
+  <data name="Profile.EmailChangeSent" xml:space="preserve">
+    <value>We have sent a link to {0}. Follow it to confirm the new email (check the spam folder too).</value>
+  </data>
+  <data name="Profile.NewEmail" xml:space="preserve">
+    <value>New email</value>
+  </data>
+  <data name="Profile.PasswordChanged" xml:space="preserve">
+    <value>The password has been changed. You stay logged in here, the other sessions are logged out.</value>
+  </data>
+  <data name="Files.Alt" xml:space="preserve">
+    <value>Alternative text</value>
+  </data>
+  <data name="Files.CreateFolder" xml:space="preserve">
+    <value>Create folder</value>
+  </data>
+  <data name="Files.EditImage" xml:space="preserve">
+    <value>Edit image</value>
+  </data>
+  <data name="Files.Filename" xml:space="preserve">
+    <value>Filename</value>
+  </data>
+  <data name="Files.Folder" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="Files.Private" xml:space="preserve">
+    <value>Private</value>
+  </data>
+  <data name="Files.Private.Folder" xml:space="preserve">
+    <value>Private</value>
+  </data>
+  <data name="Files.Private.Hint" xml:space="preserve">
+    <value>only users who can view files get it.</value>
+  </data>
+  <data name="Files.Private.Folder.Hint" xml:space="preserve">
+    <value>everything in it becomes private and stays so if it’s unchecked later.</value>
+  </data>
+  <data name="Files.Private.Parent.Hint" xml:space="preserve">
+    <value>as the parent folder is private.</value>
+  </data>
+  <data name="Files.GridView" xml:space="preserve">
+    <value>Grid</value>
+  </data>
+  <data name="Files.NoAlt" xml:space="preserve">
+    <value>No alternative text</value>
+  </data>
+  <data name="Files.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Files.SelectFile" xml:space="preserve">
+    <value>Select file</value>
+  </data>
+  <data name="Files.SelectFolder" xml:space="preserve">
+    <value>Select folder</value>
+  </data>
+  <data name="Files.SelectImage" xml:space="preserve">
+    <value>Select image</value>
+  </data>
+  <data name="Files.Size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Files.Size.Kb" xml:space="preserve">
+    <value>Size, KB</value>
+  </data>
+  <data name="Files.TableView" xml:space="preserve">
+    <value>Table</value>
+  </data>
+  <data name="Files.TooLarge" xml:space="preserve">
+    <value>The file {0} is larger than {1} MB.</value>
+  </data>
+  <data name="Files.TopLevel" xml:space="preserve">
+    <value>Top level</value>
+  </data>
+  <data name="Files.Upload" xml:space="preserve">
+    <value>Upload</value>
+  </data>
+  <data name="Files.Uploaded" xml:space="preserve">
+    <value>Uploaded</value>
+  </data>
+  <data name="Files.View" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="Users.CreateUser" xml:space="preserve">
+    <value>Create user</value>
+  </data>
+  <data name="Users.CreateUser.Title" xml:space="preserve">
+    <value>Create user</value>
+  </data>
+  <data name="Users.CredentialIdentifier" xml:space="preserve">
+    <value>Credential identifier</value>
+  </data>
+  <data name="Users.EditUser.Title" xml:space="preserve">
+    <value>Edit user</value>
+  </data>
+  <data name="Users.FullName" xml:space="preserve">
+    <value>Full name</value>
+  </data>
+  <data name="Users.Registered" xml:space="preserve">
+    <value>Registered</value>
+  </data>
+  <data name="Credentials.ApiKeyCopied" xml:space="preserve">
+    <value>The key has been copied to the clipboard.</value>
+  </data>
+  <data name="Credentials.ApiKeyCreated.Title" xml:space="preserve">
+    <value>API key created</value>
+  </data>
+  <data name="Credentials.ApiKey.Hint" xml:space="preserve">
+    <value>The key is generated when the credential is saved and shown only once. The user’s roles and permissions apply to it.</value>
+  </data>
+  <data name="Credentials.ApiKeyShownOnce" xml:space="preserve">
+    <value>Copy the key now and keep it safe. It isn’t stored, so it can’t be shown again. If it’s lost, delete the credential and create a new one.</value>
+  </data>
+  <data name="Credentials.CopyApiKey" xml:space="preserve">
+    <value>Copy key</value>
+  </data>
+  <data name="Credentials.CreateCredential" xml:space="preserve">
+    <value>Create credential</value>
+  </data>
+  <data name="Credentials.CreateCredential.Title" xml:space="preserve">
+    <value>Create credential</value>
+  </data>
+  <data name="Credentials.CredentialType" xml:space="preserve">
+    <value>Credential type</value>
+  </data>
+  <data name="Credentials.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Credentials.EditCredential.Title" xml:space="preserve">
+    <value>Edit credential</value>
+  </data>
+  <data name="Credentials.Identifier" xml:space="preserve">
+    <value>Identifier</value>
+  </data>
+  <data name="CredentialTypes.ApiKey" xml:space="preserve">
+    <value>API key</value>
+  </data>
+  <data name="CredentialTypes.EmailAndPassword" xml:space="preserve">
+    <value>Email and password</value>
+  </data>
+  <data name="Roles.CreateRole" xml:space="preserve">
+    <value>Create role</value>
+  </data>
+  <data name="Roles.CreateRole.Title" xml:space="preserve">
+    <value>Create role</value>
+  </data>
+  <data name="Roles.EditRole.Title" xml:space="preserve">
+    <value>Edit role</value>
+  </data>
+  <data name="Cultures.Code" xml:space="preserve">
+    <value>Two-letter language code (ISO 639‑1)</value>
+  </data>
+  <data name="Cultures.CreateCulture" xml:space="preserve">
+    <value>Create culture</value>
+  </data>
+  <data name="Cultures.CreateCulture.Title" xml:space="preserve">
+    <value>Create culture</value>
+  </data>
+  <data name="Cultures.Default" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="Cultures.UseByDefault" xml:space="preserve">
+    <value>Use by default</value>
+  </data>
+  <data name="Cultures.EditCulture.Title" xml:space="preserve">
+    <value>Edit culture</value>
+  </data>
+  <data name="Configurations.CreateConfiguration" xml:space="preserve">
+    <value>Create configuration</value>
+  </data>
+  <data name="Configurations.CreateConfiguration.Title" xml:space="preserve">
+    <value>Create configuration</value>
+  </data>
+  <data name="Configurations.EditConfiguration.Title" xml:space="preserve">
+    <value>Edit configuration</value>
+  </data>
+  <data name="Variables.CreateVariable" xml:space="preserve">
+    <value>Create variable</value>
+  </data>
+  <data name="Variables.CreateVariable.Title" xml:space="preserve">
+    <value>Create variable</value>
+  </data>
+  <data name="Variables.EditVariable.Title" xml:space="preserve">
+    <value>Edit variable</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Position" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="Select" xml:space="preserve">
+    <value>Select</value>
+  </data>
+  <data name="LogIn" xml:space="preserve">
+    <value>Log in</value>
+  </data>
+  <data name="Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="NewPassword" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="NewPasswordConfirmation" xml:space="preserve">
+    <value>Confirm new password</value>
+  </data>
+  <data name="Variables.NoValue" xml:space="preserve">
+    <value>no value</value>
+  </data>
+  <data name="Profile.ChangeEmail.Send" xml:space="preserve">
+    <value>Send link</value>
+  </data>
+  <data name="Profile.ConfirmNewEmail.InvalidLink" xml:space="preserve">
+    <value>The link is incomplete. Open it from the email once again or change the email once more.</value>
+  </data>
+</root>

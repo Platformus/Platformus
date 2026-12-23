@@ -1,0 +1,151 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The side panel to select the related objects of a relation member (see RelatedObjectsSelector): the objects of the *@
+@* related class are listed by their titles and found by the search. A single object is selected by a click, several *@
+@* ones are checked and selected by the button. Until then nothing is changed, so the panel can be closed without     *@
+@* any changes (by the button, the cross, or Esc). It's shown by the ShowAsync method. There are no forms in it, as   *@
+@* it's usually inside the form of a page or inside the filter, and the inputs don't belong to any form (as the search *@
+@* box, see SearchField), so Enter doesn't submit the one around it.                                                 *@
+@inject ObjectApiClient ObjectApiClient
+@inject IStringLocalizer<Core.Admin.Resources.Core> CoreLocalizer
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<SidePanel @ref="panel" Title="@(IsMultiple ? ContentLocalizer["Objects.SelectObjects"] : ContentLocalizer["Objects.SelectObject"])">
+  <Header>
+    <SearchField @bind-Value="SearchText" OnSearch="OnSearch" @ref="searchField" />
+  </Header>
+  <ChildContent>
+    @if (Objects != null)
+    {
+      if (!Objects.Any())
+      {
+        <NothingFound />
+      }
+
+      @* The action items are grey in Bootstrap, so the titles get the color of the text. *@
+      <div class="list-group mb-3">
+        @foreach (ObjectData item in Objects)
+        {
+          string title = item.GetTitle(TitleMember);
+          if (IsMultiple)
+          {
+            <label class="list-group-item list-group-item-action d-flex gap-2 text-body" style="cursor: pointer;">
+              <input class="form-check-input flex-shrink-0" type="checkbox" form="noForm" checked="@checkedIds.Contains(item.Id)" @onchange="() => Toggle(item.Id)" />
+              @title
+            </label>
+          }
+          else
+          {
+            <button type="button" class="list-group-item list-group-item-action @(ObjectIds.Contains(item.Id) ? "active" : "text-body")" @onclick="() => SelectAsync([item.Id])">@title</button>
+          }
+        }
+      </div>
+      if (Objects.TotalCount > Objects.Limit)
+      {
+        <Pagination ActivePageNumber="Objects.ActivePageNumber" TotalPages="Objects.TotalPages" OnPageChange="OnPageChange" />
+      }
+    }
+  </ChildContent>
+  <Footer>
+    @if (IsMultiple)
+    {
+      <Button Text="@CoreLocalizer["Select"]" Color="ButtonColor.Primary" OnClick="() => SelectAsync(checkedIds)" />
+    }
+    <Button Text="@CoreLocalizer["Cancel"]" OnClick="() => panel.HideAsync()" />
+  </Footer>
+</SidePanel>
+
+@code {
+  private const int Limit = 20;
+
+  /// <summary>Class of the related objects (with its members), or null if it isn't loaded.</summary>
+  [Parameter] public Class? RelatedClass { get; set; }
+
+  /// <summary>IDs of the selected objects. They are replaced when the objects are selected.</summary>
+  [Parameter, EditorRequired] public List<int> ObjectIds { get; set; } = default!;
+
+  /// <summary>Titles of the objects by their IDs. The titles of the listed objects are added to them.</summary>
+  [Parameter, EditorRequired] public Dictionary<int, string> Titles { get; set; } = default!;
+
+  /// <summary>Whether several objects can be selected.</summary>
+  [Parameter] public bool IsMultiple { get; set; }
+
+  /// <summary>Object that isn't listed (e.g. the edited one, if the class is related to itself).</summary>
+  [Parameter] public int? ExcludedId { get; set; }
+
+  /// <summary>Is called after the selected objects are replaced.</summary>
+  [Parameter] public EventCallback OnSelect { get; set; }
+
+  private Member? TitleMember => this.RelatedClass?.GetTitleMember();
+  private IPagedEnumerable<ObjectData>? Objects { get; set; }
+  private int Offset { get; set; }
+  private string? SearchText { get; set; }
+
+  private SidePanel panel = default!;
+  private SearchField searchField = default!;
+  private bool shouldFocusSearch;
+
+  // The checked objects (in the order they are checked), they are selected by the button.
+  private List<int> checkedIds = [];
+
+  /// <summary>Shows the panel with the first page of the objects.</summary>
+  public async Task ShowAsync()
+  {
+    if (this.RelatedClass == null) return;
+
+    this.Offset = 0;
+    this.SearchText = null;
+    this.checkedIds = this.ObjectIds.ToList();
+    await this.LoadAsync();
+
+    // The search is focused once the panel is shown (a hidden input can't be focused), so Esc works right away.
+    this.StateHasChanged();
+    await this.panel.ShowAsync();
+    this.shouldFocusSearch = true;
+    this.StateHasChanged();
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (this.shouldFocusSearch)
+    {
+      this.shouldFocusSearch = false;
+      await this.searchField.FocusAsync();
+    }
+  }
+
+  private async Task LoadAsync()
+  {
+    this.Objects = await this.ObjectApiClient.SearchByTitleAsync(this.RelatedClass!, this.SearchText, this.Offset, Limit, this.ExcludedId);
+
+    foreach (ObjectData item in this.Objects ?? Enumerable.Empty<ObjectData>())
+      this.Titles[item.Id] = item.GetTitle(this.TitleMember);
+  }
+
+  private async Task OnSearch()
+  {
+    this.Offset = 0;
+    await this.LoadAsync();
+  }
+
+  private async Task OnPageChange(int pageNumber)
+  {
+    this.Offset = (pageNumber - 1) * Limit;
+    await this.LoadAsync();
+  }
+
+  private void Toggle(int objectId)
+  {
+    if (!this.checkedIds.Remove(objectId))
+      this.checkedIds.Add(objectId);
+  }
+
+  private async Task SelectAsync(List<int> objectIds)
+  {
+    this.ObjectIds.Clear();
+    this.ObjectIds.AddRange(objectIds);
+    await this.panel.HideAsync();
+    await this.OnSelect.InvokeAsync();
+  }
+}

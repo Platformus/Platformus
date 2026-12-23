@@ -1,0 +1,25 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Platformus.Content.Api\Platformus.Content.Api.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Platformus.Core.Admin.Hosting\Platformus.Core.Admin.Hosting.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Platformus.Core.Api\Platformus.Core.Api.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Platformus.Files\Platformus.Files.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Platformus.Installation.Api\Platformus.Installation.Api.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Platformus.Website\Platformus.Website.csproj" />
+    <ProjectReference Include="..\MyWebsite.Admin\MyWebsite.Admin.csproj" />
+    <ProjectReference Include="..\MyWebsite.Bookings\MyWebsite.Bookings.csproj" />
+  </ItemGroup>
+
+</Project>

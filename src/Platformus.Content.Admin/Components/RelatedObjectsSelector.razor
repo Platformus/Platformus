@@ -1,0 +1,100 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* Selects the related objects of a relation member. It looks like a field: the selected objects are listed in it (a *@
+@* long title is cut), each one can be removed by its cross, and the button on the right opens the side panel to     *@
+@* select them (see ObjectSelector). For a single relation, a selected object replaces the previous one.             *@
+@inject ObjectApiClient ObjectApiClient
+@inject IStringLocalizer<Core.Admin.Resources.Core> CoreLocalizer
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<div class="input-group">
+  <div class="form-control p-0 @(IsInvalid ? "border-danger" : null)">
+    @foreach (int objectId in ObjectIds)
+    {
+      <div class="text-truncate @(objectId == ObjectIds[0] ? null : "border-top")" style="padding: 0.375rem 0.75rem;">@GetTitle(objectId)</div>
+    }
+  </div>
+  @if (ObjectIds.Count != 0)
+  {
+    <div class="btn-group-vertical">
+      @foreach (int objectId in ObjectIds)
+      {
+        <button type="button" class="btn btn-outline-secondary rounded-0" title="@CoreLocalizer["Delete"]" aria-label="@CoreLocalizer["Delete"]" @onclick="() => RemoveAsync(objectId)"><i class="bi bi-x-lg"></i></button>
+      }
+    </div>
+  }
+  <button type="button" class="btn btn-outline-secondary" id="@Id" title="@CoreLocalizer["Select"]" aria-label="@CoreLocalizer["Select"]" @onclick="() => objectSelector.ShowAsync()"><i class="bi bi-three-dots"></i></button>
+</div>
+
+<ObjectSelector @ref="objectSelector" RelatedClass="RelatedClass" ObjectIds="ObjectIds" Titles="titles" IsMultiple="IsMultiple" ExcludedId="ExcludedId" OnSelect="() => OnChanged.InvokeAsync()" />
+
+@code {
+  private readonly Dictionary<int, string> titles = [];
+  private int? loadedClassId;
+  private ObjectSelector objectSelector = default!;
+
+  /// <summary>Relation member.</summary>
+  [Parameter, EditorRequired] public Member Member { get; set; } = default!;
+
+  /// <summary>IDs of the related objects in their order. The list is changed by the selector.</summary>
+  [Parameter, EditorRequired] public List<int> ObjectIds { get; set; } = default!;
+
+  /// <summary>Whether several objects can be selected (one replaces another otherwise).</summary>
+  [Parameter] public bool IsMultiple { get; set; } = true;
+
+  /// <summary>Object that can't be selected (e.g. the edited one, if the class is related to itself).</summary>
+  [Parameter] public int? ExcludedId { get; set; }
+
+  /// <summary>ID of the button that opens the side panel (e.g. for the label).</summary>
+  [Parameter] public string? Id { get; set; }
+
+  /// <summary>Whether the selected objects aren't valid (e.g. a required one isn't selected).</summary>
+  [Parameter] public bool IsInvalid { get; set; }
+
+  /// <summary>Is called after the related objects are changed.</summary>
+  [Parameter] public EventCallback OnChanged { get; set; }
+
+  /// <summary>Is called after the titles of the related objects are loaded (e.g. to show them somewhere else).</summary>
+  [Parameter] public EventCallback OnTitlesLoaded { get; set; }
+
+  private Class? RelatedClass { get; set; }
+
+  /// <summary>Returns the title of the related object (or its ID if the title isn't loaded).</summary>
+  public string GetTitle(int objectId)
+  {
+    return this.titles.TryGetValue(objectId, out string? title) ? title : $"#{objectId}";
+  }
+
+  protected override async Task OnParametersSetAsync()
+  {
+    int? classId = this.Member.GetRelatedClassId();
+
+    if (classId != this.loadedClassId)
+    {
+      this.loadedClassId = classId;
+      this.RelatedClass = await this.ObjectApiClient.GetRelatedClassAsync(this.Member);
+    }
+
+    await this.LoadTitlesAsync();
+  }
+
+  // Loads the titles of the selected objects that aren't known yet (e.g. the saved ones or the ones from the URL).
+  private async Task LoadTitlesAsync()
+  {
+    List<int> objectIds = this.ObjectIds.Where(i => !this.titles.ContainsKey(i)).ToList();
+
+    if (this.RelatedClass == null || objectIds.Count == 0) return;
+
+    foreach (KeyValuePair<int, string> title in await this.ObjectApiClient.GetTitlesAsync(this.RelatedClass, objectIds))
+      this.titles[title.Key] = title.Value;
+
+    await this.OnTitlesLoaded.InvokeAsync();
+  }
+
+  private async Task RemoveAsync(int objectId)
+  {
+    this.ObjectIds.Remove(objectId);
+    await this.OnChanged.InvokeAsync();
+  }
+}

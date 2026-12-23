@@ -1,0 +1,21 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A row of buttons. The content at its right edge (e.g. a link) is placed inside the ButtonsAside component. *@
+@namespace Platformus.Core.Admin.Components
+<div class="@CssClass">
+  @ChildContent
+</div>
+
+@code {
+  /// <summary>Size of the buttons inside (the small buttons are placed closer to each other).</summary>
+  [Parameter] public ButtonSize Size { get; set; } = ButtonSize.Default;
+
+  /// <summary>Pushes the buttons to the right edge of the parent row (e.g. a card header).</summary>
+  [Parameter] public bool IsAlignedRight { get; set; }
+
+  /// <summary>Buttons (and the ButtonsAside component with the content at the right edge, if any).</summary>
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+
+  private string CssClass => string.Join(' ', new[] { "d-flex", "flex-shrink-0", "align-items-center", this.Size == ButtonSize.Small ? "gap-1" : "gap-3", this.IsAlignedRight ? "ms-auto" : null, this.Size == ButtonSize.Small ? "text-nowrap" : null }.Where(c => c != null));
+}

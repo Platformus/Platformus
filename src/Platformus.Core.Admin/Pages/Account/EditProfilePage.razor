@@ -1,0 +1,47 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize]
+@page "/profile/edit"
+@inject ProfileApiClient ProfileApiClient
+@inject IAuthService AuthService
+
+<PageTitle>@CoreLocalizer["Profile.EditProfile.Title"]</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@CoreLocalizer["Profile.EditProfile.Title"]" />
+<LoadingContent IsLoaded="IsLoaded">
+  <PageForm Model="Profile" OnValidSubmit="OnValidSubmit">
+    <TextField DisplayName="@CoreLocalizer["Users.FullName"]" autocomplete="name" @bind-Value="Profile.Name" />
+    <Buttons>
+      <SaveButton />
+      <CancelButton Url="/profile" />
+    </Buttons>
+  </PageForm>
+</LoadingContent>
+
+@code {
+  private Profile Profile { get; set; } = new();
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/profile", Text = this.CoreLocalizer["Profile"] }];
+
+    Profile? profile = await this.ProfileApiClient.GetAsync(cancellationToken);
+
+    // The errors are shown by the API error handler.
+    if (profile != null)
+      this.Profile = profile;
+  }
+
+  private async Task OnValidSubmit()
+  {
+    if (!await this.ProfileApiClient.PutAsync(this.Profile)) return;
+
+    // The name is shown from the profile, so it's loaded again.
+    await this.AuthService.ReloadUserAsync();
+    this.NavigationManager.NavigateToAdmin("/profile");
+  }
+}

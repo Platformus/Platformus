@@ -1,0 +1,39 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The image with its details: the preview, the name, and the alternative text, the same in the fields and on the   *@
+@* view pages. The text is in the culture of the culture selector of the form, with its badge (as the localized     *@
+@* fields), or in the current one (e.g. on a view page). The child content goes under them (e.g. the button to edit *@
+@* the image).                                                                                                      *@
+@namespace Platformus.Core.Admin.Components
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+<div class="d-flex flex-wrap align-items-start gap-3">
+  <ImagePreview File="File" CultureId="@CultureId" />
+  <div class="small" style="min-width: 0;">
+    <div class="mb-1 text-break">@File.Name</div>
+    <div class="mb-1 @(string.IsNullOrWhiteSpace(Alt) ? "text-body-tertiary" : "text-body-secondary")">
+      @if (CultureId != null)
+      {
+        <CultureBadge CultureId="@CultureId" />
+      }
+      @(string.IsNullOrWhiteSpace(Alt) ? CoreLocalizer["Files.NoAlt"].Value : Alt)
+    </div>
+    @ChildContent
+  </div>
+</div>
+
+@code {
+  /// <summary>Image (with its localizations).</summary>
+  [Parameter, EditorRequired] public File File { get; set; } = default!;
+
+  /// <summary>
+  /// Culture of the alternative text (e.g. the one of the culture selector of the form), or null for the current one
+  /// (then its badge isn't shown).
+  /// </summary>
+  [Parameter] public string? CultureId { get; set; }
+
+  /// <summary>Content under the details (e.g. the button to edit the image).</summary>
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+
+  private string? Alt => this.File.GetAlt(this.CultureId);
+}

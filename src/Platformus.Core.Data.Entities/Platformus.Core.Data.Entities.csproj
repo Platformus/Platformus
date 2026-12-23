@@ -1,0 +1,12 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>The entities of the Platformus core: the files, the users and their credentials, the roles and permissions, the cultures, and the configurations.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Magicalizer.Data.Entities.Abstractions" />
+    <PackageReference Include="Magicalizer.Filters.Abstractions" />
+  </ItemGroup>
+
+</Project>

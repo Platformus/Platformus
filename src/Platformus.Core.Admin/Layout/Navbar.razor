@@ -1,0 +1,259 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The navbar: the menu of the modules (the items the user has the permissions for), the color theme switcher, and *@
+@* the user menu.                                                                                                   *@
+@implements IDisposable
+@using System.Security.Claims
+@using Platformus.Core.Admin.Services
+@inject IServiceProvider ServiceProvider
+@inject IAuthorizationService AuthorizationService
+@inject IEnumerable<PlatformusAdminModule> Modules
+@inject NavNotifier NavNotifier
+@inject IAuthService AuthService
+@inject NavigationManager NavigationManager
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+<nav class="navbar navbar-expand-md fixed-top bg-body-tertiary border-bottom">
+  <div class="container-fluid">
+    <PlatformusLogo Url="/" />
+    <button class="navbar-toggler" type="button" data-bs-target="#navbarCollapse" data-bs-toggle="collapse">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="navbar-collapse collapse" id="navbarCollapse">
+      <AuthorizeView>
+        <Authorized>
+          <ul class="navbar-nav me-auto">
+            <NavLink class="nav-link" href="@NavigationManager.ToAdminUrl("/")" ActiveClass="active" Match="NavLinkMatch.All"><i class="bi bi-house me-2"></i>@CoreLocalizer["Home"]</NavLink>
+            @foreach (NavElement element in VisibleElements)
+            {
+              if (element is NavSeparator)
+              {
+                <li class="nav-item d-none d-md-flex py-2"><div class="vr mx-2"></div></li>
+              }
+              else if (element is NavItem item && VisibleItems.TryGetValue(item, out List<NavElement>? items))
+              {
+                <li class="nav-item dropdown">
+                  <a class="nav-link dropdown-toggle @(IsActive(item) ? "active" : null)" href="#" role="button" data-bs-toggle="dropdown">
+                    @RenderLabel(item)
+                  </a>
+                  <ul class="dropdown-menu">
+                    @foreach (NavElement subElement in items)
+                    {
+                      if (subElement is NavItem subItem)
+                      {
+                        <li>
+                          <NavLink class="dropdown-item" href="@NavigationManager.ToAdminUrl(subItem.Url)" ActiveClass="active">
+                            @RenderLabel(subItem)
+                          </NavLink>
+                        </li>
+                      }
+                      else
+                      {
+                        <li><hr class="dropdown-divider" /></li>
+                      }
+                    }
+                  </ul>
+                </li>
+              }
+              else if (element is NavItem topItem)
+              {
+                <NavLink class="nav-link" href="@NavigationManager.ToAdminUrl(topItem.Url)" ActiveClass="active">@RenderLabel(topItem)</NavLink>
+              }
+            }
+          </ul>
+        </Authorized>
+      </AuthorizeView>
+      <ul class="navbar-nav ms-auto">
+        <ColorThemeSwitcher />
+        <AuthorizeView>
+          <Authorized>
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
+                <i class="bi bi-person-fill me-2"></i>
+                @context.User.Identity!.Name
+              </a>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li><NavLink class="dropdown-item" href="@NavigationManager.ToAdminUrl("/profile")" ActiveClass="active">@CoreLocalizer["Profile"]</NavLink></li>
+                <li><hr class="dropdown-divider" /></li>
+                <li><a class="dropdown-item" href="#" @onclick="OnLogOutClick">@CoreLocalizer["LogOut"]</a></li>
+              </ul>
+            </li>
+          </Authorized>
+        </AuthorizeView>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+@code {
+  [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+  private IEnumerable<NavElement> Elements { get; set; } = [];
+
+  // The elements the user can see (see UpdateVisibleElementsAsync): the top ones, and the ones of the dropdowns.
+  private List<NavElement> VisibleElements { get; set; } = [];
+  private Dictionary<NavItem, List<NavElement>> VisibleItems { get; set; } = [];
+
+  public void Dispose()
+  {
+    this.NavNotifier.Changed -= this.OnNavChanged;
+    this.NavigationManager.LocationChanged -= this.OnLocationChanged;
+  }
+
+  protected override async Task OnInitializedAsync()
+  {
+    this.NavNotifier.Changed += this.OnNavChanged;
+    this.NavigationManager.LocationChanged += this.OnLocationChanged;
+    await this.LoadElementsAsync();
+  }
+
+  // The authentication state is changed when the user logs in or out or the access token is refreshed (the permissions
+  // may have changed).
+  protected override async Task OnParametersSetAsync()
+  {
+    await this.UpdateVisibleElementsAsync();
+  }
+
+  private async Task OnNavChanged()
+  {
+    await this.LoadElementsAsync();
+    await this.UpdateVisibleElementsAsync();
+    await this.InvokeAsync(this.StateHasChanged);
+  }
+
+  private async Task LoadElementsAsync()
+  {
+    List<NavElement> elements = [];
+
+    foreach (PlatformusAdminModule module in this.Modules)
+      elements.AddRange(await module.GetNavAsync(this.ServiceProvider));
+
+    // The dropdowns with the same code (e.g. "Configuration") are shared by the modules, so their items are merged.
+    // The other elements are kept as they are.
+    this.Elements = elements.OfType<NavItem>().Where(i => i.Code != null)
+      .GroupBy(i => i.Code, StringComparer.OrdinalIgnoreCase)
+      .Select(Merge)
+      .Concat(elements.Where(e => e is not NavItem { Code: not null }))
+      .OrderBy(e => e.Position)
+      .ToList();
+  }
+
+  // An item is shown if the user satisfies its policy (or it has none), a dropdown is shown if any of its items is
+  // shown. The separators are shown only between the visible items.
+  private async Task UpdateVisibleElementsAsync()
+  {
+    ClaimsPrincipal user = this.AuthenticationStateTask == null ? new ClaimsPrincipal(new ClaimsIdentity()) : (await this.AuthenticationStateTask).User;
+    List<NavElement> visibleElements = [];
+    Dictionary<NavItem, List<NavElement>> visibleItems = [];
+
+    foreach (NavElement element in this.Elements)
+    {
+      if (element is not NavItem item)
+      {
+        visibleElements.Add(element);
+        continue;
+      }
+
+      if (!await this.IsAuthorizedAsync(item, user))
+        continue;
+
+      if (item.Items == null)
+      {
+        visibleElements.Add(item);
+        continue;
+      }
+
+      List<NavElement> subElements = [];
+
+      foreach (NavElement subElement in item.Items)
+      {
+        if (subElement is not NavItem subItem || await this.IsAuthorizedAsync(subItem, user))
+          subElements.Add(subElement);
+      }
+
+      subElements = TrimSeparators(subElements);
+
+      if (subElements.Any(e => e is NavItem))
+      {
+        visibleElements.Add(item);
+        visibleItems[item] = subElements;
+      }
+    }
+
+    this.VisibleElements = TrimSeparators(visibleElements);
+    this.VisibleItems = visibleItems;
+  }
+
+  private async Task<bool> IsAuthorizedAsync(NavItem item, ClaimsPrincipal user)
+  {
+    return item.Policy == null || (await this.AuthorizationService.AuthorizeAsync(user, item.Policy)).Succeeded;
+  }
+
+  private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+  {
+    this.InvokeAsync(this.StateHasChanged);
+  }
+
+  // A dropdown is highlighted when one of its items is opened (the dropdowns themselves have no addresses).
+  private bool IsActive(NavItem item)
+  {
+    string path = "/" + this.NavigationManager.ToBaseRelativePath(this.NavigationManager.Uri).Split('?', '#')[0];
+
+    return item.Items?.OfType<NavItem>().Any(i => !string.IsNullOrEmpty(i.Url) && (path.Equals(i.Url, StringComparison.OrdinalIgnoreCase) || path.StartsWith(i.Url + "/", StringComparison.OrdinalIgnoreCase))) == true;
+  }
+
+  // Renders the label of an item with its icon (if any).
+  private RenderFragment RenderLabel(NavItem item) =>
+    @<text>
+      @if (!string.IsNullOrEmpty(item.Icon))
+      {
+        <i class="bi bi-@(item.Icon) me-2"></i>
+      }
+      @item.Label
+    </text>;
+
+  private async Task OnLogOutClick()
+  {
+    await this.AuthService.LogOutAsync();
+    this.NavigationManager.NavigateToAdmin("/");
+  }
+
+  // The first item (by the position) of the ones with the same code gives the properties, the nested elements of all
+  // of them are combined and sorted (the sort is stable, so the ones with the same positions keep their order). A
+  // dropdown declared by a module has an icon (e.g. "Configuration"), the ones made by the classes don't (the items of
+  // the classes are put into it by its code), so a declared one gives the properties if there is any.
+  private static NavItem Merge(IEnumerable<NavItem> items)
+  {
+    NavItem first = items.OrderBy(i => i.Icon == null).ThenBy(i => i.Position).First();
+
+    return new NavItem {
+      Url = first.Url,
+      Code = first.Code,
+      Icon = items.Select(i => i.Icon).FirstOrDefault(i => i != null),
+      Label = first.Label,
+      Position = first.Position,
+      Policy = first.Policy,
+      Items = items.Any(i => i.Items != null) ? items.SelectMany(i => i.Items ?? []).OrderBy(e => e.Position).ToList() : null
+    };
+  }
+
+  // Removes the separators at the start and the end, and the ones that follow another separator.
+  private static List<NavElement> TrimSeparators(List<NavElement> elements)
+  {
+    List<NavElement> result = [];
+
+    foreach (NavElement element in elements)
+    {
+      if (element is NavSeparator && (result.Count == 0 || result[^1] is NavSeparator))
+        continue;
+
+      result.Add(element);
+    }
+
+    if (result.Count != 0 && result[^1] is NavSeparator)
+      result.RemoveAt(result.Count - 1);
+
+    return result;
+  }
+}

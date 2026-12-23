@@ -1,0 +1,16 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits MemberValueEditorBase
+@attribute [MemberValueEditor(Shared.MemberValueEditors.Image)]
+
+@* The editor of an image: a list of the images if it has several values. *@
+
+@if (Member.IsMultiple())
+{
+  <FileListField DisplayName="@(Member.Name ?? string.Empty)" Files="Value.Files" IsImage="true" AllowedExtensions="@Member.GetExtensions()" IsTemporary="true" CultureId="@Culture.Id" Error="@Error" OnChanged="OnChanged" />
+}
+else
+{
+  <ImageField id="@FieldId" DisplayName="@Member.Name" IsTemporary="true" CultureId="@Culture.Id" @bind-Value="Value.FileId" @bind-File="Value.File" />
+}

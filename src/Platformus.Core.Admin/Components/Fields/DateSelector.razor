@@ -1,0 +1,150 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A date (or date and time) selector: the value is typed in the short format of the current culture (e.g.          *@
+@* "18.11.2026" or "18.11.2026 14:30"), or it's selected in the dropdown, in the calendar and the time list next to *@
+@* it. The dropdown is closed once a date is selected, unless there is the time to select too. The cross button     *@
+@* clears it.                                                                                                       *@
+@namespace Platformus.Core.Admin.Components
+@using System.Globalization
+@inject IJSRuntime JSRuntime
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+<div class="input-group" @ref="this.element">
+  <input class="form-control @InputCssClass" id="@Id" type="text" placeholder="@Placeholder" autocomplete="off" value="@this.text" @onchange="OnInputChange" @attributes="AdditionalAttributes" />
+  @if (IsClearable && Value != null && !IsDisabled)
+  {
+    <button type="button" class="btn btn-outline-secondary" title="@CoreLocalizer["Reset"]" aria-label="@CoreLocalizer["Reset"]" @onclick="OnClearClick"><i class="bi bi-x-lg"></i></button>
+  }
+  @* The menu is positioned relative to the window, so it isn't clipped by a scrolled container (e.g. a side panel). *@
+  @* The button is a dropdown toggle, so the input group rounds its corners (it isn't the last element).             *@
+  <button type="button" class="date-selector-toggle btn btn-outline-secondary dropdown-toggle" disabled="@IsDisabled" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" title="@CoreLocalizer["Calendar.Open"]" aria-label="@CoreLocalizer["Calendar.Open"]" @onclick="OnToggleClick">
+    <i class="bi bi-calendar3"></i>
+  </button>
+  <div class="dropdown-menu dropdown-menu-end p-2">
+    <div class="d-flex">
+      <Calendar @ref="this.calendar" Value="Date" ValueChanged="OnDateChange" />
+      @if (HasTime)
+      {
+        <div class="d-flex ms-2 ps-2 border-start">
+          <TimeList Value="Time" ValueChanged="OnTimeChange" />
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+@code {
+  private ElementReference element;
+  private Calendar? calendar;
+  private string? text;
+  private DateTime? shownValue;
+
+  /// <summary>Selected date (or date and time). It's changed by the box, so it's bound (<c>@bind-Value</c>).</summary>
+  [Parameter] public DateTime? Value { get; set; }
+
+  /// <summary>Fires when the value is typed or selected (or cleared).</summary>
+  [Parameter] public EventCallback<DateTime?> ValueChanged { get; set; }
+
+  /// <summary>Whether the time is selected too (the date and time).</summary>
+  [Parameter] public bool HasTime { get; set; }
+
+  /// <summary>Whether the value can be cleared (it's optional).</summary>
+  [Parameter] public bool IsClearable { get; set; } = true;
+
+  /// <summary>ID of the text box (e.g. for a label).</summary>
+  [Parameter] public string? Id { get; set; }
+
+  /// <summary>CSS classes of the text box (e.g. of the validation state).</summary>
+  [Parameter] public string? InputCssClass { get; set; }
+
+  /// <summary>Other attributes of the text box (e.g. "disabled").</summary>
+  [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+  private DateOnly? Date => this.Value == null ? null : DateOnly.FromDateTime(this.Value.Value);
+  private TimeOnly? Time => this.Value == null ? null : TimeOnly.FromDateTime(this.Value.Value);
+
+  // The box is disabled by the "disabled" attribute (e.g. of a form field), then the buttons are disabled too.
+  private bool IsDisabled => this.AdditionalAttributes?.TryGetValue("disabled", out object? disabled) == true && disabled is not false and not null;
+
+  // The format itself shows what to type (e.g. "dd.MM.yyyy HH:mm").
+  private string Placeholder => this.HasTime ? $"{Culture.DateTimeFormat.ShortDatePattern} {Culture.DateTimeFormat.ShortTimePattern}" : Culture.DateTimeFormat.ShortDatePattern;
+  private static CultureInfo Culture => CultureInfo.CurrentCulture;
+
+  protected override void OnParametersSet()
+  {
+    // A value set from outside replaces the typed text.
+    if (this.text == null || this.Value != this.shownValue)
+      this.text = this.Format(this.Value);
+
+    this.shownValue = this.Value;
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (firstRender)
+      await this.JSRuntime.InvokeVoidAsync("initializeDateSelector", this.element);
+  }
+
+  // The typed value is parsed in the current culture (an unrecognized one is replaced with the previous value), the
+  // time of a date is ignored, and the date without a time is midnight.
+  private async Task OnInputChange(ChangeEventArgs e)
+  {
+    string? typedText = (e.Value as string)?.Trim();
+
+    // The typed text is rendered first, so the box is updated even if the formatted value is the same as before.
+    this.text = typedText;
+    await Task.Yield();
+
+    if (string.IsNullOrEmpty(typedText))
+      await this.SelectAsync(null);
+
+    else if (DateTime.TryParse(typedText, Culture, DateTimeStyles.AllowWhiteSpaces, out DateTime value))
+      await this.SelectAsync(this.HasTime ? value : value.Date);
+
+    else this.text = this.Format(this.shownValue);
+  }
+
+  // The calendar shows the month of the value each time it's opened.
+  private void OnToggleClick()
+  {
+    this.calendar?.Reset();
+  }
+
+  // The time of the value is kept (or it's midnight), and the dropdown is closed unless there is the time to select.
+  private async Task OnDateChange(DateOnly? date)
+  {
+    if (date == null) return;
+
+    await this.SelectAsync(date.Value.ToDateTime(this.HasTime ? this.Time ?? TimeOnly.MinValue : TimeOnly.MinValue));
+
+    if (!this.HasTime)
+      await this.JSRuntime.InvokeVoidAsync("hideDropdown", this.element);
+  }
+
+  private async Task OnClearClick()
+  {
+    await this.SelectAsync(null);
+  }
+
+  // The time without a date is set on the current one.
+  private async Task OnTimeChange(TimeOnly? time)
+  {
+    if (time == null) return;
+
+    await this.SelectAsync((this.Date ?? DateOnly.FromDateTime(DateTime.Now)).ToDateTime(time.Value));
+  }
+
+  private async Task SelectAsync(DateTime? value)
+  {
+    this.shownValue = value;
+    this.text = this.Format(value);
+    await this.ValueChanged.InvokeAsync(value);
+  }
+
+  // The same formats as the values are shown in the lists (see DateTimeExtensions).
+  private string Format(DateTime? value)
+  {
+    return value?.ToString(this.HasTime ? "g" : "d", Culture) ?? string.Empty;
+  }
+}

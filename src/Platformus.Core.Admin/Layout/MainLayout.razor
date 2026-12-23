@@ -1,0 +1,12 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The layout of the admin panel pages: the navbar, the toasts, and the main area. *@
+@inherits LayoutComponentBase
+<Navbar />
+<Toasts />
+<main class="container-fluid">
+  <div class="mt-5 px-2 px-md-4 py-4">
+    @Body
+  </div>
+</main>

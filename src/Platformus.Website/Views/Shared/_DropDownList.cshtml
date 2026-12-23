@@ -1,0 +1,12 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@model FieldViewModel
+
+<select class="field__drop-down-list drop-down-list" id="field@(Model.Code)" name="@Model.Code" required="@Model.IsRequired">
+  <option value=""></option>
+  @foreach (string option in Model.Options)
+  {
+    <option value="@option" selected="@(Model.Value == option)">@option</option>
+  }
+</select>

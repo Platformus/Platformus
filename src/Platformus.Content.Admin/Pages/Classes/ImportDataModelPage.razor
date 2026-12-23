@@ -1,0 +1,146 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@attribute [Authorize(Policy = Shared.Permissions.DataModelManage)]
+@page "/classes/import"
+@inject DataModelApiClient DataModelApiClient
+@inject NavNotifier NavNotifier
+@inject ToastService ToastService
+@inject NavigationManager NavigationManager
+@inject IStringLocalizer<Core.Admin.Resources.Core> CoreLocalizer
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<PageTitle>@ContentLocalizer["Classes.ImportDataModel.Title"]</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@ContentLocalizer["Classes.ImportDataModel.Title"]" />
+<Hint>@ContentLocalizer["Classes.ImportDataModel.Hint"]</Hint>
+@if (FileName == null)
+{
+  @* Until a file is chosen, it's the only thing to do. *@
+  <Buttons>
+    <FileUploadButton Text="@ContentLocalizer["Classes.SelectFile"]" Color="ButtonColor.Primary" Accept=".json,application/json" OnUpload="OnUpload" />
+  </Buttons>
+}
+else
+{
+  <Heading Level="2" Icon="file-earmark-code" Text="@FileName" />
+}
+@if (Plan != null)
+{
+  @foreach (string error in Plan.Errors)
+  {
+    <Alert Type="AlertType.Danger">@error</Alert>
+  }
+  @if (Plan.Classes.Count != 0)
+  {
+    @* The buttons are right after the table, so it doesn't have the margin of a section. *@
+    <CompactTable MarginCssClass="mb-3">
+      <TableHeader>
+        <th>@ContentLocalizer["Classes"]</th>
+        <th>@ContentLocalizer["Classes.ImportAction"]</th>
+        <th>@ContentLocalizer["Classes.ImportErrors"]</th>
+      </TableHeader>
+      <TableBody>
+        <tbody>
+          @foreach (DataModelImportPlanClass @class in Plan.Classes)
+          {
+            <tr>
+              <td class="fw-semibold">@(@class.Name ?? @class.Code) <span class="fw-normal text-body-secondary">@(@class.Code)</span></td>
+              <td><ImportActionBadge Action="@(@class.Action)" /></td>
+              <td>@string.Join(" ", @class.Errors)</td>
+            </tr>
+            @foreach (DataModelImportPlanMember member in @class.Members)
+            {
+              <tr>
+                @* The members are indented under their class. *@
+                <td class="ps-4">@(member.Name ?? member.Code) <span class="text-body-secondary">@member.Code</span></td>
+                <td><ImportActionBadge Action="@member.Action" /></td>
+                <td>@string.Join(" ", member.Errors)</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </TableBody>
+    </CompactTable>
+  }
+  @if (Plan.IsValid && !Plan.HasChanges)
+  {
+    <Alert Type="AlertType.Info">@ContentLocalizer["Classes.ImportNothing"]</Alert>
+  }
+}
+@if (FileName != null)
+{
+  <Buttons>
+    <Button Text="@ContentLocalizer["Classes.Import"]" Color="ButtonColor.Primary" IsDisabled="@(Plan?.IsValid != true || !Plan.HasChanges || IsImporting)" OnClick="ImportAsync" />
+    <CancelButton Url="/classes" />
+  </Buttons>
+}
+
+@code {
+  // A data model is small (the classes and members only), so a larger file isn't one.
+  private const long MaxFileSize = 5 * 1024 * 1024;
+
+  private string? FileName { get; set; }
+  private string? Json { get; set; }
+  private DataModelImportPlan? Plan { get; set; }
+  private bool IsImporting { get; set; }
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override void OnInitialized()
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/classes", Text = this.ContentLocalizer["Classes"] }];
+  }
+
+  // The file is checked by the server right away, so it's clear what the import does before it's done.
+  private async Task OnUpload(InputFileChangeEventArgs e)
+  {
+    this.FileName = e.File.Name;
+    this.Plan = null;
+    this.Json = null;
+
+    try
+    {
+      using StreamReader reader = new StreamReader(e.File.OpenReadStream(MaxFileSize));
+
+      this.Json = await reader.ReadToEndAsync();
+    }
+
+    catch (IOException)
+    {
+      this.Plan = new DataModelImportPlan { Errors = [this.ContentLocalizer["Classes.ImportFileTooLarge"]] };
+      return;
+    }
+
+    this.Plan = await this.DataModelApiClient.PlanAsync(this.Json);
+  }
+
+  private async Task ImportAsync()
+  {
+    if (this.Json == null) return;
+
+    this.IsImporting = true;
+
+    try
+    {
+      DataModelImportPlan? plan = await this.DataModelApiClient.ImportAsync(this.Json);
+
+      // The data model could be changed on the server after the file was checked, so the new errors are shown.
+      if (plan == null || !plan.IsValid)
+      {
+        this.Plan = plan ?? this.Plan;
+        this.ToastService.Notify(new ToastMessage { Type = ToastType.Danger, Title = this.ContentLocalizer["Classes.ImportDataModel.Title"], Message = this.ContentLocalizer["Classes.ImportFailed"] });
+        return;
+      }
+
+      await this.NavNotifier.NotifyChangedAsync();
+      this.ToastService.Notify(new ToastMessage { Type = ToastType.Success, Title = this.ContentLocalizer["Classes.ImportDataModel.Title"], Message = this.ContentLocalizer["Classes.Imported"] });
+      this.NavigationManager.NavigateToAdmin("/classes");
+    }
+
+    finally
+    {
+      this.IsImporting = false;
+    }
+  }
+}

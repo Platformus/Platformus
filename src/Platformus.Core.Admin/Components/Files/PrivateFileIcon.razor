@@ -1,0 +1,16 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The lock of a private file (see File.IsPrivate), or nothing for a public one. *@
+@namespace Platformus.Core.Admin.Components
+@inject IStringLocalizer<Resources.Core> CoreLocalizer
+
+@if (File.IsPrivate)
+{
+  <i class="bi bi-lock-fill text-body-secondary" title="@CoreLocalizer[File.IsFolder ? "Files.Private.Folder" : "Files.Private"]" aria-label="@CoreLocalizer[File.IsFolder ? "Files.Private.Folder" : "Files.Private"]"></i>
+}
+
+@code {
+  /// <summary>File.</summary>
+  [Parameter, EditorRequired] public File File { get; set; } = default!;
+}

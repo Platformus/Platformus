@@ -1,0 +1,74 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A list group whose items can be dragged (by the DragHandle) to change their order. The parent reorders the *@
+@* data itself.                                                                                               *@
+@namespace Platformus.Core.Admin.Components
+@typeparam TItem
+@implements IAsyncDisposable
+@inject IJSRuntime JSRuntime
+
+<div class="list-group @Class" @ref="element">
+  @foreach (TItem item in Data)
+  {
+    <div class="list-group-item">@ItemTemplate(item)</div>
+  }
+  @if (!Data.Any() && EmptyDataTemplate != null)
+  {
+    <div class="list-group-item">@EmptyDataTemplate</div>
+  }
+</div>
+
+@code {
+  /// <summary>Items in their current order.</summary>
+  [Parameter, EditorRequired] public IEnumerable<TItem> Data { get; set; } = [];
+
+  /// <summary>Additional CSS classes of the list group.</summary>
+  [Parameter] public string? Class { get; set; }
+
+  /// <summary>Content of an item (with the DragHandle to drag it by).</summary>
+  [Parameter, EditorRequired] public RenderFragment<TItem> ItemTemplate { get; set; } = default!;
+
+  /// <summary>Content shown when there are no items.</summary>
+  [Parameter] public RenderFragment? EmptyDataTemplate { get; set; }
+
+  /// <summary>Fires after an item is dragged to a new position.</summary>
+  [Parameter] public EventCallback<SortableListEventArgs> OnReorder { get; set; }
+
+  private ElementReference element;
+  private DotNetObjectReference<SortableList<TItem>>? dotNetObjectReference;
+  private IJSObjectReference? sortable;
+
+  /// <summary>Called from JavaScript after an item is dropped at a new place.</summary>
+  [JSInvokable]
+  public async Task OnUpdateAsync(int oldIndex, int newIndex)
+  {
+    await this.OnReorder.InvokeAsync(new SortableListEventArgs(oldIndex, newIndex));
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    try
+    {
+      if (this.sortable != null)
+      {
+        await this.sortable.InvokeVoidAsync("destroy");
+        await this.sortable.DisposeAsync();
+      }
+    }
+
+    catch (JSDisconnectedException)
+    {
+    }
+
+    this.dotNetObjectReference?.Dispose();
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender) return;
+
+    this.dotNetObjectReference = DotNetObjectReference.Create(this);
+    this.sortable = await this.JSRuntime.InvokeAsync<IJSObjectReference>("initializeSortable", this.element, DragHandle.Selector, this.dotNetObjectReference);
+  }
+}

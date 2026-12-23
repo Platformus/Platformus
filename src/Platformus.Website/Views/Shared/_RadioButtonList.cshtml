@@ -1,0 +1,14 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@model FieldViewModel
+
+<div class="field__radio-button-list radio-button-list" id="field@(Model.Code)">
+  @foreach (string option in Model.Options)
+  {
+    <label class="radio-button-list__item">
+      <input class="radio-button-list__radio-button radio-button" name="@Model.Code" type="radio" value="@option" checked="@(Model.Value == option)" required="@Model.IsRequired" />
+      <span class="radio-button-list__label">@option</span>
+    </label>
+  }
+</div>

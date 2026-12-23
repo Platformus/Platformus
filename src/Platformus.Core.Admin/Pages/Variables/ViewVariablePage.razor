@@ -1,0 +1,79 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ConfigurationView)]
+@page "/configurations/{configurationId:int}/variables/{id:int}"
+@inject IApiClient1K<int, Variable, VariableFilter> VariableApiClient
+
+<PageTitle>@Variable?.Name</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@Variable?.Name">
+  <ContextActions>
+    <AuthorizeView Policy="@Shared.Permissions.ConfigurationManage" Context="authorization">
+      <EditActionButton Url="@($"/configurations/{ConfigurationId}/variables/{Id}/edit")" />
+      <DeleteActionButton OnClick="@(() => DeleteAsync(VariableApiClient, Id, "/configurations"))" />
+    </AuthorizeView>
+  </ContextActions>
+</Heading>
+<LoadingContent IsLoaded="IsLoaded">
+  @if (Variable != null)
+  {
+    <dl>
+      <dt>
+        @CoreLocalizer["Name"]
+      </dt>
+      <dd>
+        @Variable.Name
+      </dd>
+      <dt>
+        @CoreLocalizer["Code"]
+      </dt>
+      <dd>
+        @Variable.Code
+      </dd>
+      <dt>
+        @CoreLocalizer["Value"]
+      </dt>
+      <dd>
+        @if (string.IsNullOrEmpty(Variable.Value))
+        {
+          <span class="text-body-tertiary">@CoreLocalizer["Variables.NoValue"]</span>
+        }
+        else
+        {
+          @Variable.Value
+        }
+      </dd>
+    </dl>
+  }
+</LoadingContent>
+
+<ConfirmDialog @ref="Dialog" />
+
+@code {
+  /// <summary>ID of the configuration the variable belongs to.</summary>
+  [Parameter] public int ConfigurationId { get; set; }
+
+  /// <summary>ID of the variable.</summary>
+  [Parameter] public int Id { get; set; }
+
+  private Variable? Variable { get; set; }
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [];
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/configurations", Text = this.CoreLocalizer["Configurations"] }];
+    this.Variable = await this.VariableApiClient.GetByIdAsync(this.Id, inclusions: [new Inclusion<Variable>(v => v.Configuration)], cancellationToken: cancellationToken);
+
+    // The variable must belong to the configuration in the address.
+    if (this.Variable?.Configuration == null || this.Variable.Configuration.Id != this.ConfigurationId)
+    {
+      this.NavigationManager.NotFound();
+      return;
+    }
+
+    this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/configurations/{this.ConfigurationId}", Text = this.Variable.Configuration.Name });
+  }
+}

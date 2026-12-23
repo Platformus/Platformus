@@ -1,0 +1,114 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The modal dialog that the other dialogs are built on (e.g. ConfirmDialog, FileSelector). It's shown by the Show   *@
+@* method: it's rendered hidden first, so it slides in, and it's removed after it slides out (see HideAsync). The    *@
+@* owner decides what closing means (the close button and Esc call the OnClosing callback), so it can return its own *@
+@* result (e.g. "no" or null).                                                                                       *@
+@namespace Platformus.Core.Admin.Components
+@if (IsRendered)
+{
+  <div class="modal fade @(IsShown ? "show" : null) d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="@TitleId" @onkeydown="OnKeyDown">
+    <div class="@DialogCssClass">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="@TitleId">@Title</h5>
+          <button type="button" class="btn-close" aria-label="@CloseText" @onclick="() => OnClosing.InvokeAsync()"></button>
+        </div>
+        <div class="modal-body">@ChildContent</div>
+        @if (Footer != null)
+        {
+          @* The main button is on the left, as in the forms. *@
+          <div class="modal-footer justify-content-start">@Footer</div>
+        }
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade @(IsShown ? "show" : null)"></div>
+}
+
+@code {
+  /// <summary>Title in the header.</summary>
+  [Parameter] public string? Title { get; set; }
+
+  /// <summary>ID of the title element, unique on the page (the dialog is labeled by it).</summary>
+  [Parameter] public string TitleId { get; set; } = "dialogTitle";
+
+  /// <summary>Label of the close button (it has no text).</summary>
+  [Parameter] public string? CloseText { get; set; }
+
+  /// <summary>Content of the dialog.</summary>
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+
+  /// <summary>Buttons at the bottom of the dialog.</summary>
+  [Parameter] public RenderFragment? Footer { get; set; }
+
+  /// <summary>Width of the dialog, the default one by default.</summary>
+  [Parameter] public DialogSize Size { get; set; } = DialogSize.Default;
+
+  /// <summary>Whether the dialog is centered vertically (e.g. a short question), otherwise it's at the top.</summary>
+  [Parameter] public bool IsCentered { get; set; }
+
+  /// <summary>Whether the content scrolls inside the dialog, so the header (and the footer) stay visible.</summary>
+  [Parameter] public bool IsScrollable { get; set; }
+
+  /// <summary>Called when the dialog is shown (e.g. to focus an element or to load the content).</summary>
+  [Parameter] public EventCallback OnShown { get; set; }
+
+  /// <summary>Called when the user closes the dialog (by the close button or Esc). The owner hides it then.</summary>
+  [Parameter] public EventCallback OnClosing { get; set; }
+
+  private bool IsRendered { get; set; }
+  private bool IsShown { get; set; }
+  private bool isShowNeeded;
+
+  private string DialogCssClass => string.Join(" ", new[]
+  {
+    "modal-dialog",
+    this.Size switch { DialogSize.Large => "modal-lg", DialogSize.ExtraLarge => "modal-xl", _ => null },
+    this.IsCentered ? "modal-dialog-centered" : null,
+    this.IsScrollable ? "modal-dialog-scrollable" : null
+  }.Where(c => c != null));
+
+  /// <summary>Shows the dialog. The OnShown callback is called when it's on the screen.</summary>
+  public void Show()
+  {
+    this.IsRendered = true;
+    this.IsShown = false;
+    this.isShowNeeded = true;
+    this.StateHasChanged();
+  }
+
+  /// <summary>Hides the dialog: it slides out and it's removed then.</summary>
+  public async Task HideAsync()
+  {
+    this.IsShown = false;
+    this.StateHasChanged();
+    await Task.Delay(Transitions.Slide);
+
+    // The dialog may be shown again meanwhile.
+    if (!this.IsShown && !this.isShowNeeded)
+    {
+      this.IsRendered = false;
+      this.StateHasChanged();
+    }
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!this.isShowNeeded) return;
+
+    // The dialog is rendered hidden first, so it slides in when it is shown.
+    this.isShowNeeded = false;
+    await Task.Delay(Transitions.Frame);
+    this.IsShown = true;
+    this.StateHasChanged();
+    await this.OnShown.InvokeAsync();
+  }
+
+  private async Task OnKeyDown(KeyboardEventArgs e)
+  {
+    if (e.Key == "Escape")
+      await this.OnClosing.InvokeAsync();
+  }
+}

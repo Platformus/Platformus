@@ -1,0 +1,12 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Describes the Platformus content API in the OpenAPI documents of the app: the paths, the schemas, and the filter parameters of the objects of each class.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Platformus.Content.Api\Platformus.Content.Api.csproj" />
+    <ProjectReference Include="..\Platformus.Core.Api.OpenApi\Platformus.Core.Api.OpenApi.csproj" />
+  </ItemGroup>
+
+</Project>

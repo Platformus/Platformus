@@ -1,0 +1,54 @@
+﻿<Project>
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <VersionPrefix>6.0.0</VersionPrefix>
+    <VersionSuffix>beta1</VersionSuffix>
+    <Authors>Dmitry Sikorsky</Authors>
+    <Copyright>Copyright © 2025-2026 Dmitry Sikorsky</Copyright>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>cms;headless;headless-cms;aspnetcore;blazor;rest;api;admin;entityframeworkcore</PackageTags>
+    <PackageProjectUrl>https://platformus.net/</PackageProjectUrl>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/Platformus/Platformus</RepositoryUrl>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <ContinuousIntegrationBuild Condition="'$(Configuration)' == 'Release'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors Condition="'$(Configuration)' == 'Release'">true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- The admin panel runs in WebAssembly, so a JS call can't lose the connection (BL0016), and
+       ProfileAuthenticationStateProvider always returns the current state, so it's read at each call instead of
+       subscribing to the changes (BL0013). -->
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);BL0013;BL0016</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)icon.png" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)..\NOTICE.txt" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <!-- The sources are published on GitHub, whatever the remote of the local repository is. -->
+  <Target Name="UseRepositoryUrlForSourceLink" AfterTargets="InitializeSourceControlInformationFromSourceControlManager">
+    <ItemGroup>
+      <SourceRoot Condition="'%(SourceRoot.SourceControl)' == 'git'">
+        <ScmRepositoryUrl>$(RepositoryUrl)</ScmRepositoryUrl>
+      </SourceRoot>
+    </ItemGroup>
+  </Target>
+
+</Project>

@@ -1,0 +1,91 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The checkboxes of the many-to-many relations (e.g. the roles of a user). Each change is saved right away. *@
+@namespace Platformus.Core.Admin.Components
+@typeparam TItem where TItem : notnull
+
+<div @key="version">
+  @if (Items != null)
+  {
+    int index = 0;
+
+    foreach (TItem item in Items)
+    {
+      string id = $"{idPrefix}{index++}";
+
+      <div class="form-check">
+        <input class="form-check-input" id="@id" type="checkbox" checked="@IsItemChecked(item)" disabled="@(IsReadOnly || pendingItems.Contains(item))" @onchange="() => OnChange(item)" />
+        <label class="form-check-label" for="@id">@Text(item)</label>
+      </div>
+    }
+  }
+</div>
+
+@code {
+  /// <summary>All the items that can be related (e.g. all the roles).</summary>
+  [Parameter, EditorRequired] public IEnumerable<TItem>? Items { get; set; }
+
+  /// <summary>Returns the label for an item.</summary>
+  [Parameter, EditorRequired] public Func<TItem, string?> Text { get; set; } = default!;
+
+  /// <summary>Returns whether an item is initially related (e.g. the user has the role).</summary>
+  [Parameter, EditorRequired] public Func<TItem, bool> IsChecked { get; set; } = default!;
+
+  /// <summary>Creates the relation. Returns false if it failed, then the checkbox is reverted.</summary>
+  [Parameter, EditorRequired] public Func<TItem, Task<bool>> OnAdd { get; set; } = default!;
+
+  /// <summary>Deletes the relation. Returns false if it failed, then the checkbox is reverted.</summary>
+  [Parameter, EditorRequired] public Func<TItem, Task<bool>> OnRemove { get; set; } = default!;
+
+  /// <summary>Shows the relations without the possibility to change them (e.g. the user has no permission to).</summary>
+  [Parameter] public bool IsReadOnly { get; set; }
+
+  private readonly string idPrefix = $"relation{Guid.NewGuid():N}";
+  private readonly Dictionary<TItem, bool> changedStates = [];
+  private readonly HashSet<TItem> pendingItems = [];
+  private IEnumerable<TItem>? currentItems;
+  private int version;
+
+  protected override void OnParametersSet()
+  {
+    // The items were (re)loaded, so the initial states come from IsChecked again.
+    if (!ReferenceEquals(this.Items, this.currentItems))
+    {
+      this.currentItems = this.Items;
+      this.changedStates.Clear();
+    }
+  }
+
+  private bool IsItemChecked(TItem item)
+  {
+    return this.changedStates.TryGetValue(item, out bool isChecked) ? isChecked : this.IsChecked(item);
+  }
+
+  private async Task OnChange(TItem item)
+  {
+    bool isChecked = this.IsItemChecked(item);
+
+    this.pendingItems.Add(item);
+
+    try
+    {
+      if (await (isChecked ? this.OnRemove(item) : this.OnAdd(item)))
+        this.changedStates[item] = !isChecked;
+
+      // Re-create the checkboxes so the browser state matches the actual one.
+      else this.version++;
+    }
+
+    catch
+    {
+      this.version++;
+      throw;
+    }
+
+    finally
+    {
+      this.pendingItems.Remove(item);
+    }
+  }
+}

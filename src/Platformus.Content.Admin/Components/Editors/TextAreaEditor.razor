@@ -1,0 +1,18 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits MemberValueEditorBase
+@attribute [MemberValueEditor(Shared.MemberValueEditors.TextArea)]
+
+@* The editor of a multiline text, in the culture of the form if it's localizable. *@
+
+@if (Member.IsLocalizable)
+{
+  LocalizedValue localizedValue = Value.Localized(Culture.Id!);
+
+  <TextField id="@LocalizedFieldId" DisplayName="@Member.Name" Culture="Culture" IsMultiline="true" Rows="5" @bind-Value="localizedValue.Value" />
+}
+else
+{
+  <TextField id="@FieldId" DisplayName="@Member.Name" IsMultiline="true" Rows="5" @bind-Value="Value.StringValue" />
+}

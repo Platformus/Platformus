@@ -1,0 +1,72 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@inherits PageBase
+@attribute [Authorize(Policy = Shared.Permissions.ContentManage)]
+@page "/menus/create"
+@page "/menus/{id:int}/edit"
+@inject IApiClient1K<int, Menu, MenuFilter> MenuApiClient
+@inject IStringLocalizer<Resources.Content> ContentLocalizer
+
+<PageTitle>@(Id == null ? ContentLocalizer["Menus.CreateMenu.Title"] : ContentLocalizer["Menus.EditMenu.Title"])</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@(Id == null ? ContentLocalizer["Menus.CreateMenu.Title"] : ContentLocalizer["Menus.EditMenu.Title"])" />
+<LoadingContent IsLoaded="IsLoaded">
+  <PageForm Model="Menu" OnValidSubmit="OnValidSubmit">
+    <TextField DisplayName="@CoreLocalizer["Name"]" @bind-Value="Menu.Name" @bind-Value:after="OnNameChanged" />
+    <TextField DisplayName="@CoreLocalizer["Code"]" @bind-Value="Menu.Code" />
+    <NumberField DisplayName="@ContentLocalizer["Menus.MaxDepth"]" @bind-Value="Menu.MaxDepth" />
+    <Buttons>
+      <SaveButton />
+      <CancelButton Url="@($"/menus{(Id == null ? null : $"/{Id}")}")" />
+    </Buttons>
+  </PageForm>
+</LoadingContent>
+
+@code {
+  private readonly AutoFill codeAutoFill = new AutoFill();
+
+  /// <summary>ID of the edited menu, or null if a new one is created.</summary>
+  [Parameter] public int? Id { get; set; }
+
+  private Menu Menu { get; set; } = new();
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = new();
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    this.BreadcrumbItems = [new BreadcrumbItem { Url = "/menus", Text = this.ContentLocalizer["Menus"] }];
+
+    if (this.Id != null)
+    {
+      Menu? menu = await this.MenuApiClient.GetByIdAsync((int)this.Id, cancellationToken: cancellationToken);
+
+      if (menu == null)
+      {
+        this.NavigationManager.NotFound();
+        return;
+      }
+
+      this.Menu = menu;
+      this.BreadcrumbItems.Add(new BreadcrumbItem { Url = $"/menus/{this.Id}", Text = menu.Name });
+    }
+  }
+
+  private async Task OnValidSubmit()
+  {
+    ApiResult<Menu> result = this.Id == null
+      ? await this.MenuApiClient.PostAsync(this.Menu)
+      : await this.MenuApiClient.PutAsync(this.Menu);
+
+    if (!result.IsSucceeded) return;
+
+    this.Id ??= result.Value?.Id;
+    this.NavigationManager.NavigateToAdmin($"/menus/{this.Id}");
+  }
+
+  // Fills the code from the name (e.g. "Main menu" → "MainMenu") until it's changed manually.
+  private void OnNameChanged()
+  {
+    this.Menu.Code = this.codeAutoFill.Fill(this.Menu.Code, this.Menu.Name?.ToCode());
+  }
+}

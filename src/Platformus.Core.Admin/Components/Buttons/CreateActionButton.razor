@@ -1,0 +1,20 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* The action button that leads to the page that creates an item. *@
+@namespace Platformus.Core.Admin.Components
+<ActionButton Icon="plus-lg" Text="@Text" Color="ButtonColor.Primary" Size="Size" IsIconOnly="IsIconOnly" Url="@Url" />
+
+@code {
+  /// <summary>Text of the button (e.g. "Create user").</summary>
+  [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+
+  /// <summary>Size (e.g. small in a section heading).</summary>
+  [Parameter] public ButtonSize Size { get; set; } = ButtonSize.Default;
+
+  /// <summary>Whether only the icon is shown (e.g. in a table row).</summary>
+  [Parameter] public bool IsIconOnly { get; set; }
+
+  /// <summary>Address of the create page.</summary>
+  [Parameter, EditorRequired] public string Url { get; set; } = string.Empty;
+}

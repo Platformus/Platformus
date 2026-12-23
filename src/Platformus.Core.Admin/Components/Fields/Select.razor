@@ -1,0 +1,103 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A drop-down list of options (e.g. the type of a field). It looks like a Bootstrap select, but the list is a        *@
+@* dropdown menu (the lists of the browsers can't be styled the same everywhere, e.g. their scrollbars aren't clipped *@
+@* by the rounded corners). The options are the SelectOption components, they only describe the items, and the list   *@
+@* renders them, so they always match the current value. An empty item goes first unless the value is required. The   *@
+@* list is opened by a click, Enter, Space, or the arrows, and an option is found by typing its first letters.        *@
+@namespace Platformus.Core.Admin.Components
+@typeparam TValue
+@inject IJSRuntime JSRuntime
+
+<CascadingValue Value="this.options" IsFixed="true">
+  @ChildContent
+</CascadingValue>
+<div class="dropdown" @ref="this.element">
+  @* The menu is positioned relative to the window, so it isn't clipped by a scrolled container (e.g. a side panel). *@
+  <button type="button" class="form-select @(IsCompact ? "form-select-sm" : null) @InputCssClass text-start text-truncate" id="@Id" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-haspopup="listbox" aria-expanded="false" @attributes="AdditionalAttributes">
+    @* The non-breaking space keeps the height of an empty select. *@
+    @(this.SelectedText ?? " ")
+  </button>
+  <div class="dropdown-menu">
+    <div class="select-items" role="listbox">
+      @if (IsClearable)
+      {
+        @RenderItem(default, " ")
+      }
+      @foreach (SelectOption option in options.All)
+      {
+        @RenderItem(option.Value, option.Text)
+      }
+    </div>
+  </div>
+</div>
+
+@code {
+  private readonly SelectOptions options;
+  private ElementReference element;
+
+  /// <summary>Value of the selected option.</summary>
+  [Parameter] public TValue? Value { get; set; }
+
+  /// <summary>Fires when another option is selected (<c>@bind-Value</c>).</summary>
+  [Parameter] public EventCallback<TValue?> ValueChanged { get; set; }
+
+  /// <summary>Whether the value can be cleared by the empty item (it's optional).</summary>
+  [Parameter] public bool IsClearable { get; set; } = true;
+
+  /// <summary>Smaller select (e.g. in a row of a table).</summary>
+  [Parameter] public bool IsCompact { get; set; }
+
+  /// <summary>ID of the select (e.g. for a label).</summary>
+  [Parameter] public string? Id { get; set; }
+
+  /// <summary>CSS classes of the select (e.g. of the validation state).</summary>
+  [Parameter] public string? InputCssClass { get; set; }
+
+  /// <summary>Options (see SelectOption).</summary>
+  [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+  /// <summary>Other attributes of the select (e.g. "disabled").</summary>
+  [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+  /// <summary>Text of the selected option, or null if none is selected.</summary>
+  public string? SelectedText => this.options.All.FirstOrDefault(o => this.IsSelected(o.Value))?.Text;
+
+  /// <summary>
+  /// Creates the select, which is rendered again when its options change.
+  /// </summary>
+  public Select()
+  {
+    this.options = new SelectOptions(this.StateHasChanged);
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (firstRender)
+      await this.JSRuntime.InvokeVoidAsync("initializeSelect", this.element);
+  }
+
+  private RenderFragment RenderItem(object? value, string text) => __builder =>
+  {
+    bool isSelected = this.IsSelected(value);
+
+    <button type="button" class="dropdown-item @(isSelected ? "active" : null)" role="option" aria-selected="@(isSelected ? "true" : "false")" @onclick="() => SelectAsync(value)">@text</button>
+  };
+
+  // The values of the options are compared as objects, so an option of a nullable select can have a non-nullable value
+  // (e.g. an ID).
+  private bool IsSelected(object? value)
+  {
+    return Equals(this.Value, value);
+  }
+
+  // The value of an option of another type (e.g. a number in a select of strings) throws an exception.
+  private async Task SelectAsync(object? value)
+  {
+    if (this.IsSelected(value)) return;
+
+    this.Value = value is null ? default : (TValue)value;
+    await this.ValueChanged.InvokeAsync(this.Value);
+  }
+}

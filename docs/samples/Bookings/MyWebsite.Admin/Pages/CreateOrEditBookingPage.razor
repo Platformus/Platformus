@@ -1,0 +1,60 @@
+﻿@page "/bookings/create"
+@page "/bookings/{id:int}/edit"
+@inherits PageBase
+@attribute [Authorize(Policy = BookingPermissions.Manage)]
+@inject IApiClient1K<int, Booking, BookingFilter> BookingApiClient
+
+<PageTitle>@Title</PageTitle>
+
+<Breadcrumb Items="BreadcrumbItems" />
+<Heading Text="@Title" />
+<LoadingContent IsLoaded="IsLoaded">
+  <PageForm Model="Booking" OnValidSubmit="OnValidSubmit">
+    <TextField id="name" DisplayName="Name" @bind-Value="Booking.Name" />
+    <TextField id="phone" DisplayName="Phone" @bind-Value="Booking.Phone" />
+    <DateField id="date" DisplayName="Date" Type="InputDateType.DateTimeLocal" @bind-Value="Date" />
+    <NumberField TValue="int" id="guests" DisplayName="Guests" @bind-Value="Booking.Guests" />
+    <CheckboxField id="is-confirmed" DisplayName="Confirmed" @bind-Value="Booking.IsConfirmed" />
+    <Buttons>
+      <SaveButton />
+      <CancelButton Url="/bookings" />
+    </Buttons>
+  </PageForm>
+</LoadingContent>
+
+@code {
+  [Parameter] public int? Id { get; set; }
+
+  private Booking Booking { get; set; } = new Booking { Date = DateTime.UtcNow.Date.AddDays(1).AddHours(18), Guests = 2 };
+  private string Title => this.Id == null ? "Create booking" : "Edit booking";
+  private List<BreadcrumbItem> BreadcrumbItems { get; set; } = [new BreadcrumbItem { Url = "/bookings", Text = "Bookings" }];
+
+  // The form shows the local time, the API works in UTC.
+  private DateTime? Date
+  {
+    get => this.Booking.Date.ToLocalTime();
+    set => this.Booking.Date = (value ?? DateTime.Now).ToUniversalTime();
+  }
+
+  protected override async Task LoadAsync(CancellationToken cancellationToken)
+  {
+    if (this.Id == null) return;
+
+    Booking? booking = await this.BookingApiClient.GetByIdAsync(this.Id.Value, cancellationToken: cancellationToken);
+
+    if (booking == null)
+      this.NavigationManager.NotFound();
+
+    else this.Booking = booking;
+  }
+
+  private async Task OnValidSubmit()
+  {
+    ApiResult<Booking> result = this.Id == null
+      ? await this.BookingApiClient.PostAsync(this.Booking)
+      : await this.BookingApiClient.PutAsync(this.Booking);
+
+    if (result.IsSucceeded)
+      this.NavigationManager.NavigateToAdmin("/bookings");
+  }
+}

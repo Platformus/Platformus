@@ -1,0 +1,31 @@
+﻿@* SPDX-FileCopyrightText: Dmitry Sikorsky <dmitry@sikorsky.pro> *@
+@* SPDX-License-Identifier: Apache-2.0                           *@
+
+@* A rich text field of a form (the TinyMCE editor) with its label and validation message. *@
+@namespace Platformus.Core.Admin.Components
+@inherits InputText
+@using Microsoft.Extensions.Options
+@inject IOptions<TinyMCEOptions> TinyMCEOptions
+
+<div class="mb-3">
+  @if (!string.IsNullOrWhiteSpace(DisplayName ?? ValueExpression!.GetDisplayName()))
+  {
+    <label class="form-label">
+      @if (Culture != null)
+      {
+        <CultureBadge CultureId="@Culture!.Id" />
+      }
+      @(DisplayName ?? ValueExpression!.GetDisplayName())
+    </label>
+  }
+  <TinyMCE.Blazor.Editor ScriptSrc="@TinyMCEOptions.Value.ScriptSrc" Conf="TinyMCEOptions.Value.Configuration" LicenseKey="@TinyMCEOptions.Value.LicenseKey" Field="() => CurrentValue" @bind-Value="CurrentValue" @attributes="AdditionalAttributes" />
+  @if (this.ValueExpression != null)
+  {
+    <ValidationMessage class="invalid-feedback d-block" For=@ValueExpression />
+  }
+</div>
+
+@code {
+  /// <summary>Culture of a localized value (its badge is shown before the label), or null if the value isn't localized.</summary>
+  [Parameter] public Culture? Culture { get; set; }
+}
