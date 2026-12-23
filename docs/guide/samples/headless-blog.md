@@ -4,7 +4,7 @@ The Personal Blog with the site made as a separate app: the backend (Platformus 
 content, the admin panel, and the API, and the site on Next.js gets the content by the API. So the site can be written
 with any technology and hosted apart from the backend (e.g. on Vercel).
 
-[Source code](https://github.com/Platformus/Platformus/tree/main/samples/HeadlessBlog)
+[Source code](https://github.com/Platformus/Platformus-Sample-Headless-Blog)
 
 ![The Next.js site of the Headless Blog sample](../../images/screenshots/headless-site.png)
 

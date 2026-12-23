@@ -99,13 +99,13 @@ And a form of your own entity in the admin panel is made of the ready components
 
 | Sample | What it shows |
 |---|---|
-| [Personal Website](samples/PersonalWebsite) | The simplest one: everything is content, and the code is only the views |
-| [Personal Blog](samples/PersonalBlog) | A blog with the categories, the tags, the comments, and the RSS |
-| [Headless Blog](samples/HeadlessBlog) | The same blog with the site on Next.js, updated by the webhooks |
-| [Ecommerce](samples/Ecommerce) | An online store: its own module with the products, the cart, and the orders |
-| [Fitness App Backend](samples/FitnessAppBackend) | The API and the admin panel of a mobile app, without a site |
+| [Personal Website](https://github.com/Platformus/Platformus-Sample-Personal-Website) | The simplest one: everything is content, and the code is only the views |
+| [Personal Blog](https://github.com/Platformus/Platformus-Sample-Personal-Blog) | A blog with the categories, the tags, the comments, and the RSS |
+| [Headless Blog](https://github.com/Platformus/Platformus-Sample-Headless-Blog) | The same blog with the site on Next.js, updated by the webhooks |
+| [Ecommerce](https://github.com/Platformus/Platformus-Sample-Ecommerce) | An online store: its own module with the products, the cart, and the orders |
+| [Fitness App Backend](https://github.com/Platformus/Platformus-Sample-Fitness-App-Backend) | The API and the admin panel of a mobile app, without a site |
 
-Each sample creates its database with the content on the first run.
+Each sample is a separate repository, and creates its database with the content on the first run.
 
 ## Packages
 
@@ -134,8 +134,7 @@ dotnet build Platformus.slnx
 dotnet test Platformus.slnx
 ```
 
-[ARCHITECTURE.md](ARCHITECTURE.md) tells how Platformus is built, [CONVENTIONS.md](CONVENTIONS.md) how its code is
-written, and [Contributing](https://docs.platformus.net/guide/about/contributing.html) has the rest.
+See [Contributing](https://docs.platformus.net/guide/about/contributing.html) for the details.
 
 ## Links
 

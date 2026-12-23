@@ -21,8 +21,8 @@ welcome page is ordinary content: edit it or remove it in the admin panel. The o
 articles, with the list page and the categories) are the classes of their own, each one with its view (e.g. the
 “Article” class and `Views/Article.cshtml`).
 
-The samples (`samples` in the [repository](https://github.com/Platformus/Platformus)) show the rest: the menus, the
-forms, the cultures, and the entities of the app's own (e.g. the products and the orders of the online store).
+The [samples](https://github.com/Platformus/Platformus#samples) show the rest: the menus, the forms, the cultures, and
+the entities of the app's own (e.g. the products and the orders of the online store).
 
 ## Before publishing
 

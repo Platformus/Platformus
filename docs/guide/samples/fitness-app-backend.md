@@ -4,7 +4,7 @@ The backend and the admin panel of a mobile app of a fitness studio: there is no
 API. The members register, see the schedule, book the places in the sessions, and cancel the bookings; the app shows the
 announcements, the FAQ, the memberships, and the studio info.
 
-[Source code](https://github.com/Platformus/Platformus/tree/main/samples/FitnessAppBackend)
+[Source code](https://github.com/Platformus/Platformus-Sample-Fitness-App-Backend)
 
 ![The API of the Fitness App Backend sample](../../images/screenshots/sample-fitness-api.png)
 

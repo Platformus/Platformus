@@ -4,7 +4,7 @@ A site of a pizza delivery: the catalogs, the product pages, the cart and the or
 reviews with the ratings, in English and Ukrainian. It shows the two ways to build a site with Platformus side by side:
 the content pages are objects, and the shop is its own module with the entities, the API, and the admin pages.
 
-[Source code](https://github.com/Platformus/Platformus/tree/main/samples/Ecommerce)
+[Source code](https://github.com/Platformus/Platformus-Sample-Ecommerce)
 
 ![The site of the Ecommerce sample](../../images/screenshots/sample-ecommerce.png)
 

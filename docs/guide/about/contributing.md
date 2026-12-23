@@ -21,7 +21,6 @@ Check [Common problems](../troubleshooting/common-problems.md) first: many of th
 |---|---|
 | `src/` | The packages of Platformus |
 | `templates/` | The template (`dotnet new platformus`) |
-| `samples/` | The samples |
 | `tests/` | The unit tests, the integration tests, and the host they start |
 | `docs/` | This documentation |
 | `ARCHITECTURE.md` | How Platformus is built |

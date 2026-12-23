@@ -3,9 +3,9 @@
 The Personal Website with a blog: the latest posts on the home page, the blog page with the categories, the tags, and
 the paging, and the posts with the comments, in English and Ukrainian.
 
-[Source code](https://github.com/Platformus/Platformus/tree/main/samples/PersonalBlog)
+[Source code](https://github.com/Platformus/Platformus-Sample-Personal-Blog)
 
-![The blog of the Personal Blog sample](../../images/screenshots/website-blog-list.png)
+![The blog of the Personal Blog sample](../../images/screenshots/sample-personal-blog.png)
 
 ## Running
 

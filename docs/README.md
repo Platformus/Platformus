@@ -38,6 +38,5 @@ dotnet test samples/Recipes.Tests
   `[!code-csharp[](../../samples/Recipes/Program.cs)]`, rather than copied into the articles.
 - Each article ends with “See also” (two to four links), the introduction and getting started ones with “Next”.
 - The HTTP requests are in `http` code blocks, the JSON in `json` ones.
-- The sample applications (Ecommerce, Headless Blog, and the others) are linked as
-  `https://github.com/Platformus/Platformus/tree/HEAD/samples/...`; they are moving to the repositories of their own,
-  so these links are replaced then.
+- The sample applications (Ecommerce, Headless Blog, and the others) are in the repositories of their own, they are
+  linked as `https://github.com/Platformus/Platformus-Sample-...`.

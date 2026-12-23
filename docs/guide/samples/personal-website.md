@@ -4,7 +4,7 @@ A one-page personal website: the hero with the photo, the sections (about, proje
 projects, the social links, and the feedback form, in English and Ukrainian. It’s the simplest sample: everything is
 content, and the code is only the views.
 
-[Source code](https://github.com/Platformus/Platformus/tree/main/samples/PersonalWebsite)
+[Source code](https://github.com/Platformus/Platformus-Sample-Personal-Website)
 
 ![The Personal Website sample](../../images/screenshots/sample-personal-website.png)
 
