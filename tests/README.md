@@ -1,4 +1,4 @@
-# Tests
+﻿# Tests
 
 The tests of Platformus: the unit tests of the code without the database and the integration tests of the API on
 a real database. Each test class covers one area, and the test names say what is checked.
@@ -42,3 +42,12 @@ PLATFORMUS_TESTS_AZUREBLOB_RootPath=platformus-tests
 PLATFORMUS_TESTS_AZUREBLOB_Identifier=devstoreaccount1
 PLATFORMUS_TESTS_AZUREBLOB_Secret=<the well-known key of Azurite>
 ```
+
+## Coverage
+
+```
+dotnet test Platformus.slnx --coverlet --coverlet-output-format cobertura
+```
+
+Each test project writes its `coverage.cobertura.*.xml` to the `TestResults` folder in the root one (any report tool can
+merge them, e.g. ReportGenerator).
