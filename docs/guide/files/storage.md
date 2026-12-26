@@ -89,6 +89,18 @@ limit (e.g. `maxAllowedContentLength` of IIS, or the limit of a reverse proxy), 
 panel has the same setting (`Files:MaxFileSize` of its configuration), so it doesn’t upload the files the API would
 reject.
 
+`FileStorage:FileExtensions` are the types of the files that can be uploaded, any by default:
+
+```json
+"FileStorage": {
+  "FileExtensions": [ "jpg", "jpeg", "png", "webp", "svg", "pdf" ]
+}
+```
+
+They are for all the uploads (the file manager, the API, and the forms), so the extensions of a
+[file member](../content/member-types.md) or of a [form](../content/forms.md) can only narrow them. A file can’t be
+renamed to another extension that isn’t allowed either.
+
 ## See also
 
 - [Deployment](../configuration/deployment.md)

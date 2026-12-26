@@ -12,7 +12,7 @@ one and the manage one, which includes viewing.
 | `DataModel.View`, `DataModel.Manage` | The classes, their members, and their API methods |
 | `Files.View`, `Files.Manage` | The file manager, and the URLs of the private files (see [Private files](../files/private-files.md)) |
 | `Access.View`, `Access.Manage` | The users, their credentials, and the roles |
-| `Configuration.View`, `Configuration.Manage` | The cultures and the configurations |
+| `Configuration.View`, `Configuration.Manage` | The cultures and the [configurations](../configuration/configurations.md#the-protected-sections) (only for the ones you trust as the administrators) |
 
 The admin panel shows only the sections the user can view, and the API checks the same permissions, so the admin panel
 isn’t the only protection.

@@ -3,7 +3,7 @@
 The Personal Website with a blog: the latest posts on the home page, the blog page with the categories, the tags, and
 the paging, and the posts with the comments, in English and Ukrainian.
 
-[Source code](https://github.com/Platformus/Platformus-Sample-Personal-Blog)
+[Live demo](https://personal-blog-demo.platformus.net/) · [Source code](https://github.com/Platformus/Platformus-Sample-Personal-Blog)
 
 ![The blog of the Personal Blog sample](../../images/screenshots/sample-personal-blog.png)
 
@@ -11,6 +11,8 @@ the paging, and the posts with the comments, in English and Ukrainian.
 
 Run the `PersonalBlog` project. The site is at `/`, the blog is at `/en/blog`, the RSS feed is at `/blog/rss.xml`, and
 the admin panel is at `/admin` (`admin@platformus.net`, `Platformus123!`).
+
+The live demo has the same admin panel, with the same email and password. Its content is reset regularly.
 
 ## What it shows
 

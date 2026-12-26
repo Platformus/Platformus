@@ -4,7 +4,7 @@ A one-page personal website: the hero with the photo, the sections (about, proje
 projects, the social links, and the feedback form, in English and Ukrainian. It’s the simplest sample: everything is
 content, and the code is only the views.
 
-[Source code](https://github.com/Platformus/Platformus-Sample-Personal-Website)
+[Live demo](https://personal-website-demo.platformus.net/) · [Source code](https://github.com/Platformus/Platformus-Sample-Personal-Website)
 
 ![The Personal Website sample](../../images/screenshots/sample-personal-website.png)
 
@@ -15,6 +15,8 @@ content, then:
 
 - the site is at `/` (it redirects to `/en` or `/uk` by the language of the browser);
 - the admin panel is at `/admin`, log in as `admin@platformus.net` with the password `Platformus123!`.
+
+The live demo has the same admin panel, with the same email and password. Its content is reset regularly.
 
 ## What it shows
 

@@ -97,15 +97,18 @@ And a form of your own entity in the admin panel is made of the ready components
 
 ## Samples
 
-| Sample | What it shows |
-|---|---|
-| [Personal Website](https://github.com/Platformus/Platformus-Sample-Personal-Website) | The simplest one: everything is content, and the code is only the views |
-| [Personal Blog](https://github.com/Platformus/Platformus-Sample-Personal-Blog) | A blog with the categories, the tags, the comments, and the RSS |
-| [Headless Blog](https://github.com/Platformus/Platformus-Sample-Headless-Blog) | The same blog with the site on Next.js, updated by the webhooks |
-| [Ecommerce](https://github.com/Platformus/Platformus-Sample-Ecommerce) | An online store: its own module with the products, the cart, and the orders |
-| [Fitness App Backend](https://github.com/Platformus/Platformus-Sample-Fitness-App-Backend) | The API and the admin panel of a mobile app, without a site |
+| Sample | What it shows | Demo |
+|---|---|---|
+| [Personal Website](https://github.com/Platformus/Platformus-Sample-Personal-Website) | The simplest one: everything is content, and the code is only the views | [Demo](https://personal-website-demo.platformus.net/) |
+| [Personal Blog](https://github.com/Platformus/Platformus-Sample-Personal-Blog) | A blog with the categories, the tags, the comments, and the RSS | [Demo](https://personal-blog-demo.platformus.net/) |
+| [Headless Blog](https://github.com/Platformus/Platformus-Sample-Headless-Blog) | The same blog with the site on Next.js, updated by the webhooks | |
+| [Ecommerce](https://github.com/Platformus/Platformus-Sample-Ecommerce) | An online store: its own module with the products, the cart, and the orders | [Demo](https://ecommerce-demo.platformus.net/) |
+| [Fitness App Backend](https://github.com/Platformus/Platformus-Sample-Fitness-App-Backend) | The API and the admin panel of a mobile app, without a site | [Demo](https://fitness-app-backend-demo.platformus.net/) |
 
 Each sample is a separate repository, and creates its database with the content on the first run.
+
+The admin panels of the demos are at `/admin`: log in as `admin@platformus.net` with the password `Platformus123!`. The
+content of the demos is reset regularly, so feel free to change it.
 
 ## Packages
 

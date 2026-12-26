@@ -1,7 +1,8 @@
 ﻿# Settings reference
 
 The settings of Platformus are in the sections of the configuration (`appsettings.json`, the environment variables, or
-the [configurations](configurations.md) of the admin panel).
+the [configurations](configurations.md) of the admin panel, except for the
+[protected sections](configurations.md#the-protected-sections)).
 
 ## The server
 
@@ -13,7 +14,7 @@ the [configurations](configurations.md) of the admin panel).
 | `RefreshTokens` | `Expires` (30 days, in minutes), `ReuseInterval` (30 s) | [Login and accounts](../access/login-and-accounts.md) |
 | `Account` | `Url`, `PasswordResetExpires` (60), `EmailChangeExpires` (60) | [Login and accounts](../access/login-and-accounts.md#a-forgotten-password) |
 | `Smtp` | `Host`, `Port` (587), `UseSsl` (true), `Username`, `Password`, `SenderEmail`, `SenderName` | [Login and accounts](../access/login-and-accounts.md#emails) |
-| `FileStorage` | `BaseUrl`, `RootPath`, `Origin`, `Identifier`, `Secret`, `MaxFileSize` (100 MB), `TemporaryFileLifetime` (1 day), `TokenLifetime` (1 hour) | [Storage](../files/storage.md) |
+| `FileStorage` | `BaseUrl`, `RootPath`, `Origin`, `Identifier`, `Secret`, `MaxFileSize` (100 MB), `FileExtensions` (any), `TemporaryFileLifetime` (1 day), `TokenLifetime` (1 hour) | [Storage](../files/storage.md) |
 | `Images` | `Sizes`, `MaxSize` (4000), `MaxPixels` (25 000 000), `Quality` (80) | [Delivery and images](../files/delivery-and-images.md) |
 | `HtmlValues` | `IframeHosts` | [Member types](../content/member-types.md#text-and-html) |
 | `Website` | `TemplatePath`, `Templates`, `ExcludedClasses`, `UseCultureSegment`, `TimeZone`, `ImageWidths`, `RssFeeds`, `CacheExpiration`, `FormSubmissionsPath` | [Pages and views](../website/pages-and-views.md#options) |

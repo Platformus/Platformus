@@ -4,7 +4,7 @@ The backend and the admin panel of a mobile app of a fitness studio: there is no
 API. The members register, see the schedule, book the places in the sessions, and cancel the bookings; the app shows the
 announcements, the FAQ, the memberships, and the studio info.
 
-[Source code](https://github.com/Platformus/Platformus-Sample-Fitness-App-Backend)
+[Live demo](https://fitness-app-backend-demo.platformus.net/) · [Source code](https://github.com/Platformus/Platformus-Sample-Fitness-App-Backend)
 
 ![The API of the Fitness App Backend sample](../../images/screenshots/sample-fitness-api.png)
 
@@ -17,6 +17,8 @@ Run the `FitnessAppBackend` project. Then:
 - the admin panel is at `/admin` (`admin@platformus.net`, `Platformus123!`);
 - `FitnessAppBackend.http` has the requests of the app step by step, the member `member@platformus.net` with the
   password `Member123!` has the bookings already.
+
+The live demo has the same admin panel, with the same email and password. Its content is reset regularly.
 
 ## What it shows
 

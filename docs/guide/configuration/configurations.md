@@ -48,6 +48,18 @@ and the command line, so the server can always override them on deployment:
 `optional: true` lets the application start when the database doesn’t exist yet (e.g. it’s created on the first
 start).
 
+## The protected sections
+
+The sections `AccessTokenGenerator`, `Account`, `ConnectionStrings`, and `FileStorage` can’t be set in the admin panel:
+the API rejects such configurations, and the ones that are in the database already are ignored. Set them in
+`appsettings.json` or the environment variables. Otherwise, a user who can only manage the configurations could sign the
+access tokens of the administrators or save the files to another directory of the server.
+
+> [!IMPORTANT]
+> Give the `Configuration.Manage` permission only to the ones you trust as the administrators. The SMTP server is set
+> there, and the emails that reset the passwords are sent by it. If it doesn’t need to be changed in the admin panel, set
+> `Smtp` in the environment variables, nothing overrides them.
+
 ## Changes
 
 A change in the admin panel reloads the configuration at once, so `IOptionsSnapshot` and `IOptionsMonitor` get the new
@@ -60,7 +72,7 @@ builder.Configuration.AddPlatformusDatabase(options => options.UseSqlServer(conn
 
 > [!WARNING]
 > The values are stored in the database as plain text, and they are seen by the users with the `Configuration.View`
-> permission. Keep the secrets that don’t change (e.g. `AccessTokenGenerator:ServerKey` or the keys of the storage) in
+> permission. Keep the secrets that don’t change (e.g. the password of the SMTP server) in
 > the environment variables or a key vault instead.
 
 ## Cultures
