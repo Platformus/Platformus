@@ -70,6 +70,13 @@ public class FileStorageOptions
   public long MaxFileSize { get; set; } = 100 * 1024 * 1024;
 
   /// <summary>
+  /// Extensions of the files that can be uploaded (e.g. "jpg", "pdf"), any if it's empty (by default). It's for all the
+  /// uploads, including the file manager and the API, so the extensions of the file members and of the forms must be
+  /// among these ones.
+  /// </summary>
+  public List<string> FileExtensions { get; set; } = [];
+
+  /// <summary>
   /// How long a temporary file (uploaded for an object that isn't saved yet) is kept (one day by default, e.g.
   /// "1.00:00:00"). The file is moved to its folder when the object is saved, so the ones that are left are abandoned.
   /// </summary>
@@ -89,6 +96,18 @@ public class FileStorageOptions
   {
     return Uri.TryCreate(this.BaseUrl, UriKind.Absolute, out Uri? uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
       string.IsNullOrEmpty(uri.Query) && string.IsNullOrEmpty(uri.Fragment);
+  }
+
+  /// <summary>
+  /// Checks whether a file can be uploaded by the extension of its name (see <see cref="FileExtensions"/>).
+  /// </summary>
+  /// <param name="filename">Name of the file (e.g. "photo.jpg").</param>
+  /// <returns><c>true</c> if the extension is allowed.</returns>
+  public bool IsFileExtensionAllowed(string filename)
+  {
+    string extension = Path.GetExtension(filename).TrimStart('.');
+
+    return this.FileExtensions.Count == 0 || this.FileExtensions.Any(e => string.Equals(e.Trim().TrimStart('.'), extension, StringComparison.OrdinalIgnoreCase));
   }
 
   /// <summary>

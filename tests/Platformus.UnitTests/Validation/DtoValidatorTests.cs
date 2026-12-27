@@ -131,6 +131,19 @@ public class DtoValidatorTests
   }
 
   [Theory]
+  [InlineData("Smtp", true)]
+  [InlineData("FileStorageLimits", true)]
+  [InlineData("FileStorage", false)]
+  [InlineData("filestorage", false)]
+  [InlineData("AccessTokenGenerator", false)]
+  [InlineData("Account", false)]
+  [InlineData("ConnectionStrings", false)]
+  public void Configuration_ProtectedSection(string code, bool isValid)
+  {
+    Assert.Equal(isValid, Validate(new ConfigurationValidator(), new Configuration { Name = "Name", Code = code }, RuleSetName.DefaultCreate).IsValid);
+  }
+
+  [Theory]
   [InlineData("GET", true)]
   [InlineData("POST", true)]
   [InlineData("PATCH", false)]

@@ -8,7 +8,7 @@
 
   <PropertyGroup>
     <VersionPrefix>6.0.0</VersionPrefix>
-    <VersionSuffix>beta1</VersionSuffix>
+    <VersionSuffix>beta2</VersionSuffix>
     <Authors>Dmitry Sikorsky</Authors>
     <Copyright>Copyright © 2025-2026 Dmitry Sikorsky</Copyright>
     <PackageIcon>icon.png</PackageIcon>

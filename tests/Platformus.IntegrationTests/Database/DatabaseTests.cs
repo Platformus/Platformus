@@ -226,4 +226,27 @@ public class DatabaseTests : IntegrationTest
     configuration.Reload();
     Assert.Equal("To the Moon and back", configuration[$"{code.ToUpperInvariant()}:TITLE"]);
   }
+
+  [Fact]
+  public async Task ProtectedSection_IsRejectedByApiAndIgnoredInDatabase()
+  {
+    IConfigurationRoot configuration = (IConfigurationRoot)this.Factory.Services.GetRequiredService<IConfiguration>();
+    string? serverKey = configuration["AccessTokenGenerator:ServerKey"];
+    HttpResponseMessage response = await (await this.AdminAsync()).PostAsync("/api/v1/configurations", new { code = "AccessTokenGenerator", name = "Tokens" });
+
+    Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+    // E.g. it's created by a previous version.
+    await this.Factory.WithDbAsync(async db => {
+      db.Add(new Core.Data.Entities.Configuration {
+        Code = "accesstokengenerator",
+        Name = "Tokens",
+        Variables = [new Core.Data.Entities.Variable { Code = "ServerKey", Name = "Key", Value = "All your base are belong to us, all your base are belong to us" }]
+      });
+      return await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    });
+    configuration.Reload();
+    Assert.NotNull(serverKey);
+    Assert.Equal(serverKey, configuration["AccessTokenGenerator:ServerKey"]);
+  }
 }

@@ -10,9 +10,9 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.1" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.1" PrivateAssets="all" />
-    <PackageReference Include="Platformus.Content.Admin" Version="6.0.0-beta1" />
-    <PackageReference Include="Platformus.Core.Admin" Version="6.0.0-beta1" />
-    <PackageReference Include="Platformus.Installation.Admin" Version="6.0.0-beta1" />
+    <PackageReference Include="Platformus.Content.Admin" Version="6.0.0-beta2" />
+    <PackageReference Include="Platformus.Core.Admin" Version="6.0.0-beta2" />
+    <PackageReference Include="Platformus.Installation.Admin" Version="6.0.0-beta2" />
   </ItemGroup>
 
 </Project>

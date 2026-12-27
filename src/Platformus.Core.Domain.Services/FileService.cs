@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Platformus.Core.Data.Extensions;
 using Platformus.Core.Domain.Services.Abstractions;
 using Platformus.Core.Domain.Services.Abstractions.Events;
@@ -33,6 +34,7 @@ public class FileService : EventPublishingService<string, Data.Entities.File, Fi
   private static readonly FileExtensionContentTypeProvider ContentTypeProvider = new FileExtensionContentTypeProvider();
 
   private readonly IFileStorage fileStorage;
+  private readonly FileStorageOptions options;
   private readonly TimeProvider timeProvider;
   private readonly ILogger<FileService> logger;
 
@@ -44,9 +46,10 @@ public class FileService : EventPublishingService<string, Data.Entities.File, Fi
   /// <summary>
   /// Creates the service.
   /// </summary>
-  public FileService(DbContext dbContext, IEventPublisher eventPublisher, IFileStorage fileStorage, TimeProvider timeProvider, IEnumerable<IQueryPrefilter<Data.Entities.File, FileFilter>>? queryPrefilters = null, IValidator<File>? validator = null, ILogger<FileService>? logger = null) : base(dbContext, eventPublisher, queryPrefilters, validator)
+  public FileService(DbContext dbContext, IEventPublisher eventPublisher, IFileStorage fileStorage, IOptions<FileStorageOptions> options, TimeProvider timeProvider, IEnumerable<IQueryPrefilter<Data.Entities.File, FileFilter>>? queryPrefilters = null, IValidator<File>? validator = null, ILogger<FileService>? logger = null) : base(dbContext, eventPublisher, queryPrefilters, validator)
   {
     this.fileStorage = fileStorage;
+    this.options = options.Value;
     this.timeProvider = timeProvider;
     this.logger = logger ?? NullLogger<FileService>.Instance;
   }
@@ -73,6 +76,8 @@ public class FileService : EventPublishingService<string, Data.Entities.File, Fi
 
     if (filename.Length == 0)
       filename = "file";
+
+    this.CheckExtension(filename);
 
     if (!content.CanSeek)
       throw new ArgumentException("The content must be a seekable stream, as its size is taken from it.", nameof(content));
@@ -137,6 +142,10 @@ public class FileService : EventPublishingService<string, Data.Entities.File, Fi
       .ToList();
 
     if (!isChanged && localizedFiles == null) return;
+
+    // The extension of a file that is uploaded already can stay, even if it isn't allowed anymore.
+    if (!storedFile.IsFolder && !string.Equals(Path.GetExtension(name), Path.GetExtension(storedFile.Name), StringComparison.OrdinalIgnoreCase))
+      this.CheckExtension(name);
 
     if (isRenamed && await this.IsNameTakenAsync(storedFile.Parent?.Id, name, storedFile.Id, cancellationToken))
       throw Invalid(NameTakenMessage);
@@ -386,6 +395,13 @@ public class FileService : EventPublishingService<string, Data.Entities.File, Fi
   private static bool IsTempFolder(File? folder)
   {
     return folder != null && folder.Parent == null && folder.Name == IFileService.TempFolderName;
+  }
+
+  private void CheckExtension(string filename)
+  {
+    // The options are bound for each module that registers them, so the list can have the extensions several times.
+    if (!this.options.IsFileExtensionAllowed(filename))
+      throw Invalid($"Allowed file types: {string.Join(", ", this.options.FileExtensions.Distinct())}.");
   }
 
   // Returns the normalized name of a folder or a renamed file (it's required, unlike the name of an uploaded file).

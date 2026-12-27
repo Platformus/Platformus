@@ -3,13 +3,14 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Platformus.Core.Shared;
 using VariableEntity = Platformus.Core.Data.Entities.Variable;
 
 namespace Platformus.Core.Data;
 
 /// <summary>
 /// Loads the configuration variables from the database as "{configuration code}:{variable code}" keys (case-insensitive).
-/// If there are duplicates, the first one wins.
+/// If there are duplicates, the first one wins. The protected sections (see <see cref="ProtectedSections"/>) are ignored.
 /// </summary>
 public class DatabaseConfigurationProvider : ConfigurationProvider, IDisposable
 {
@@ -75,7 +76,7 @@ public class DatabaseConfigurationProvider : ConfigurationProvider, IDisposable
       .AsNoTracking()
       .Select(v => new { ConfigurationCode = v.Configuration!.Code, v.Code, v.Value })
       .AsEnumerable()
-      .Where(v => !string.IsNullOrEmpty(v.ConfigurationCode) && !string.IsNullOrEmpty(v.Code))
+      .Where(v => !string.IsNullOrEmpty(v.ConfigurationCode) && !string.IsNullOrEmpty(v.Code) && !ProtectedSections.Contains(v.ConfigurationCode))
       .GroupBy(v => ConfigurationPath.Combine(v.ConfigurationCode, v.Code), StringComparer.OrdinalIgnoreCase)
       .ToDictionary(g => g.Key, g => g.First().Value, StringComparer.OrdinalIgnoreCase);
   }

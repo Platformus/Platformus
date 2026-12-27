@@ -3,6 +3,7 @@
 
 using FluentValidation;
 using Magicalizer.Validators.Abstractions;
+using Platformus.Core.Shared;
 using Entities = Platformus.Core.Data.Entities;
 
 namespace Platformus.Core.Api.Dto.Validators;
@@ -21,7 +22,8 @@ public class ConfigurationValidator : AbstractValidator<Configuration>
   public ConfigurationValidator(IUniquenessChecker? uniquenessChecker = null)
   {
     this.RuleFor(c => c.Name).NotEmpty().MaximumLength(64);
-    this.RuleFor(c => c.Code).NotEmpty().MaximumLength(32).Matches(Patterns.Code);
+    this.RuleFor(c => c.Code).NotEmpty().MaximumLength(32).Matches(Patterns.Code)
+      .Must(c => !ProtectedSections.Contains(c)).WithMessage("This section can't be set in the admin panel, only in the settings of the server.");
 
     if (uniquenessChecker != null)
       this.RuleFor(c => c.Code)

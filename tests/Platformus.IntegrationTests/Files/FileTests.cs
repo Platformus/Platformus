@@ -80,6 +80,34 @@ public class FileTests : IntegrationTest
   }
 
   [Fact]
+  public async Task UploadAndRename_NotAllowedExtension_IsRejected()
+  {
+    await using PlatformusFactory factory = PlatformusFactory.Create(settings => {
+      settings["FileStorage:FileExtensions:0"] = "txt";
+      settings["FileStorage:FileExtensions:1"] = ".PDF";
+    });
+    ApiClient admin = factory.CreateApiClient();
+    string token = (await ApiClient.ReadJsonAsync(await admin.PostAsync("/api/v1/access-tokens", new { identifier = PlatformusFactory.AdminEmail, secret = PlatformusFactory.AdminPassword }), HttpStatusCode.OK))["id"]!.GetValue<string>();
+
+    admin = admin.WithToken(token);
+
+    foreach (string filename in new[] { "trojan.exe", "photo.pdf.html", "txt" })
+      Assert.Equal(HttpStatusCode.BadRequest, (await UploadAsync(filename)).StatusCode);
+
+    JsonNode file = await ApiClient.ReadJsonAsync(await UploadAsync("Horse.TXT"), HttpStatusCode.Created);
+    string id = file["id"]!.GetValue<string>();
+
+    Assert.Equal(HttpStatusCode.Created, (await UploadAsync("ticket.pdf")).StatusCode);
+    Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsync("/api/v1/files", new { id, name = "horse.exe" })).StatusCode);
+    Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsync("/api/v1/files", new { id, name = "wooden-horse.txt" })).StatusCode);
+
+    // The folders have no extensions.
+    Assert.Equal(HttpStatusCode.Created, (await admin.SendAsync(HttpMethod.Post, "/api/v1/files", new MultipartFormDataContent { { new StringContent("troy"), "name" } })).StatusCode);
+
+    Task<HttpResponseMessage> UploadAsync(string filename) => admin.SendAsync(HttpMethod.Post, "/api/v1/files", new MultipartFormDataContent { { new ByteArrayContent("Beware of Greeks"u8.ToArray()), "content", filename } });
+  }
+
+  [Fact]
   public async Task Upload_SameNameInSameFolder_GetsNumber()
   {
     ContentBuilder content = new ContentBuilder(await this.AdminAsync());
